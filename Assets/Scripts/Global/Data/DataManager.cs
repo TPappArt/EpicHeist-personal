@@ -1,0 +1,375 @@
+﻿using System;
+using System.Collections;
+using System.IO;
+using System.Runtime.InteropServices;
+using UnityEngine;
+
+public class DataManager : MonoBehaviour
+{
+    private const string SavegameFileName = "GameData_01.txt";
+
+    private const int maxValue = 99999999;
+    private const int maxLevelValue = 999;
+    private const int maxLevelCount = 9;
+
+    public static DataManager Instance { get; private set; }
+
+#if UNITY_WEBGL && !UNITY_EDITOR
+    // Defined in Assets/Plugins/WebGL/WebGLFileSync.jslib. Copies the in-memory
+    // file system to the browser's IndexedDB so the save survives a page reload.
+    [DllImport("__Internal")]
+    private static extern void WebGLSyncFiles();
+#endif
+
+    private static void FlushSaveToBrowserStorage()
+    {
+#if UNITY_WEBGL && !UNITY_EDITOR
+        WebGLSyncFiles();
+#endif
+    }
+
+    [Serializable]
+    public class GlobalData
+    {
+        [Header("Game Settings")]
+        public int SoundValue = 1; // 0 = OFF; 1 = ON ;
+        public int MusicValue = 1; // 0 = OFF; 1 = ON ;
+        public int HapticsValue = 1; // 0 = OFF; 1 = ON ;
+        public int LegalTermsAccepted = 0;
+        public int NoAds = 0;
+        public int InterstitialShowCount = 0;
+        public int PurchasesRestored = 0;
+        [Header("Game Data")]
+        public int LevelIndex = 0;
+        public int LevelVisualIndex = 0;
+        public int Currency = 0;
+        public int CharacterLevel = 0;
+        public int CharacterUpgradeLevel = 0;
+        public int CharacterProgressBarLevel = 0;
+        public int VanLevel = 0;
+        public int VanUpgradeLevel = 0;
+        public float VanProgressBarLevel = 0;
+        public int PlayedGameplayTutorial = 0;
+        public int PlayedMainMenuTutorial = 0;
+        public int FirstTimePlayed = 0;
+        public int ShowedCoffeeIntro = 0;
+        //Clothing Data
+        public int[] CharacterClothesData = new int[5];
+        //Locked Clothes
+        public int[] CharacterLockedHats = new int[5];
+        public int[] CharacterLockedGlasses = new int[5];
+        public int[] CharacterLockedSuits = new int[5];
+        public int[] CharacterLockedPants = new int[5];
+        public int[] CharacterLockedShoes = new int[5];
+        public int CurrentOutfitToUnlock = 0;
+    }
+
+    public GlobalData CurrentGlobalData;
+
+    [HideInInspector] public bool DeletingData = false;
+
+    private void Awake()
+    {
+        Application.targetFrameRate = 120;
+        Screen.sleepTimeout = SleepTimeout.NeverSleep;
+
+        if (Instance == null)
+            Instance = this;
+        else
+            Destroy(gameObject);
+
+        DontDestroyOnLoad(gameObject);
+
+        InitDataManager();
+    }
+
+    public void InitDataManager()
+    {
+        DeletingData = false;
+
+        LoadGlobalData();
+
+        CurrentGlobalData.CharacterLockedHats[0] = 1;
+        CurrentGlobalData.CharacterLockedGlasses[0] = 1;
+        CurrentGlobalData.CharacterLockedSuits[0] = 1;
+        CurrentGlobalData.CharacterLockedPants[0] = 1;
+        CurrentGlobalData.CharacterLockedShoes[0] = 1;
+    }
+
+    #region Save/Load/Delete Data
+
+    public void SaveGlobalData()
+    {
+        string jsonData = JsonUtility.ToJson(CurrentGlobalData);
+        string jsonEncryptedAndSerialized = DataEncrypter.Encrypt(DataEncrypter.Serialize(jsonData));
+        WriteToFile(jsonEncryptedAndSerialized);
+    }
+
+    private void LoadGlobalData()
+    {
+        string jsonData = ReadFromFile();
+        CurrentGlobalData = new GlobalData();
+        JsonUtility.FromJsonOverwrite(jsonData, CurrentGlobalData);
+    }
+
+    private void WriteToFile(string json)
+    {
+        string path = Application.persistentDataPath + "/" + SavegameFileName;
+        FileStream fileStream = new FileStream(path, FileMode.Create);
+
+        using (StreamWriter writer = new StreamWriter(fileStream))
+        {
+            writer.Write(json);
+        }
+
+        FlushSaveToBrowserStorage();
+    }
+
+    private string ReadFromFile()
+    {
+        string path = Application.persistentDataPath + "/" + SavegameFileName;
+        if (File.Exists(path))
+        {
+            using (StreamReader reader = new StreamReader(path))
+            {
+                string json = reader.ReadToEnd();
+                string jsonDecryptedAndDeserialized = DataEncrypter.Deserialize<string>(DataEncrypter.Decrypt(json));
+                return jsonDecryptedAndDeserialized;
+            }
+        }
+        else
+        {
+            Debug.LogWarning("Savegame file not found !");
+            return string.Empty;
+        }
+    }
+
+    public void DeleteAllData()
+    {
+        DeletingData = true;
+
+        //DELETE GLOBAL DATA
+        File.Delete(Application.persistentDataPath + "/" + SavegameFileName);
+        FlushSaveToBrowserStorage();
+
+#if UNITY_EDITOR
+        UnityEditor.AssetDatabase.Refresh();
+#endif
+
+        Destroy(gameObject);
+    }
+
+    #endregion
+
+    public int RequestCharacterLevelIndex()
+    {
+        return CurrentGlobalData.CharacterLevel;
+    }
+
+    public int RequestCharacterProgressBar(bool updateProgress)
+    {
+        if (updateProgress)
+        {
+            ++CurrentGlobalData.CharacterProgressBarLevel;
+
+            if (CurrentGlobalData.CharacterProgressBarLevel > 5)
+            {
+                CurrentGlobalData.CharacterProgressBarLevel = 0;
+                ++CurrentGlobalData.CharacterLevel;
+
+                if (CurrentGlobalData.CharacterLevel > maxLevelValue)
+                    CurrentGlobalData.CharacterLevel = maxValue;
+            }
+
+            ++CurrentGlobalData.CharacterUpgradeLevel;
+
+            if (CurrentGlobalData.CharacterUpgradeLevel > maxLevelValue)
+                CurrentGlobalData.CharacterUpgradeLevel = maxValue;
+        }
+
+        return CurrentGlobalData.CharacterProgressBarLevel;
+    }
+
+    public int RequestCharacterLevelUpgradeIndex()
+    {
+        return CurrentGlobalData.CharacterUpgradeLevel;
+    }
+
+    public int RequestVanLevelIndex()
+    {
+        return CurrentGlobalData.VanLevel;
+    }
+
+    public float RequestVanProgressBar(bool updateProgress)
+    {
+        if(updateProgress)
+        {
+            CurrentGlobalData.VanProgressBarLevel += 0.2f;
+
+            if (CurrentGlobalData.VanProgressBarLevel > 1f)
+            {
+                CurrentGlobalData.VanProgressBarLevel = 0f;
+                ++CurrentGlobalData.VanLevel;
+
+                if (CurrentGlobalData.VanLevel > maxLevelValue)
+                    CurrentGlobalData.VanLevel = maxValue;
+            }
+
+            ++CurrentGlobalData.VanUpgradeLevel;
+
+            if (CurrentGlobalData.VanUpgradeLevel > maxLevelValue)
+                CurrentGlobalData.VanUpgradeLevel = maxValue;
+        }
+
+        return CurrentGlobalData.VanProgressBarLevel;
+    }
+
+    public int RequestVanLevelUpgradeIndex()
+    {
+        return CurrentGlobalData.VanUpgradeLevel;
+    }
+
+    public void UpdateCurrency(int value)
+    {
+        CurrentGlobalData.Currency += value;
+
+        if (CurrentGlobalData.Currency > maxValue)
+            CurrentGlobalData.Currency = maxValue;
+    }
+
+    public int ReturnCurrencyData()
+    {
+        return CurrentGlobalData.Currency;
+    }
+
+    public void UpdateCurrentOutfitToUnlockIndex()
+    {
+        ++CurrentGlobalData.CurrentOutfitToUnlock;
+    }
+
+    public int CurrentOutfitToUnlockIndex()
+    {
+        return CurrentGlobalData.CurrentOutfitToUnlock;
+    }
+
+    public void UnlockCharacterLockedClothes(int category, int index)
+    {
+        switch (category)
+        {
+            case 0:
+                CurrentGlobalData.CharacterLockedHats[index] = 1;
+                break;
+            case 1:
+                CurrentGlobalData.CharacterLockedGlasses[index] = 1;
+                break;
+            case 2:
+                CurrentGlobalData.CharacterLockedSuits[index] = 1;
+                break;
+            case 3:
+                CurrentGlobalData.CharacterLockedPants[index] = 1;
+                break;
+            case 4:
+                CurrentGlobalData.CharacterLockedShoes[index] = 1;
+                break;
+        }
+    }
+
+    public int ReturnCharacterLockedStateClothes(int category, int index)
+    {
+        switch (category)
+        {
+            case 0:
+                return CurrentGlobalData.CharacterLockedHats[index];
+            case 1:
+                return CurrentGlobalData.CharacterLockedGlasses[index];
+            case 2:
+                return CurrentGlobalData.CharacterLockedSuits[index];
+            case 3:
+                return CurrentGlobalData.CharacterLockedPants[index];
+            case 4:
+                return CurrentGlobalData.CharacterLockedShoes[index];
+        }
+
+        Debug.LogError("Something went wrong returning clothes lock state...");
+        return -1;
+    }
+
+    public void UpdatePlayerDataOfItems(int itemType, int categoryType, int index)
+    {
+        switch (itemType)
+        {
+            case 0:
+                CurrentGlobalData.CharacterClothesData[categoryType] = index;
+                break;
+            case 1:
+                // create other category as first
+                break;
+        }
+    }
+
+    public int ReturnPlayerDataIndexOfItems(int itemType, int categoryType)
+    {
+        switch (itemType)
+        {
+            case 0:
+                return CurrentGlobalData.CharacterClothesData[categoryType];
+            case 1:
+                return -1; // create other category as first
+        }
+
+        return -1;
+    }
+
+    public void UpdateLevel()
+    {
+        ++CurrentGlobalData.LevelVisualIndex;
+        ++CurrentGlobalData.LevelIndex;
+    }
+
+    public int ReturnCurrentLevelIndex()
+    {
+        if(CurrentGlobalData.LevelIndex >= maxLevelCount)
+        {
+            return UnityEngine.Random.Range(3, maxLevelCount);
+        }
+        else
+        {
+            return CurrentGlobalData.LevelIndex;
+        }
+    }
+
+    public int ReturnCurrentLevelVisualIndex()
+    {
+        return CurrentGlobalData.LevelVisualIndex + 1;
+    }
+
+    private void OnApplicationQuit()
+    {
+        if (DeletingData == true)
+            return;
+
+        SaveGlobalData();
+    }
+
+    private void OnApplicationFocus(bool focus)
+    {
+        if (DeletingData == true)
+            return;
+
+        if (!focus)
+        {
+            SaveGlobalData();
+        }
+    }
+
+    private void OnApplicationPause(bool pause)
+    {
+        if (DeletingData == true)
+            return;
+
+        if (pause)
+        {
+            SaveGlobalData();
+        }
+    }
+}

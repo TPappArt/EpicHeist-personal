@@ -1,0 +1,699 @@
+﻿using System;
+using System.Collections;
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using UnityEngine.UI;
+using TMPro;
+using DG.Tweening;
+using MoreMountains.NiceVibrations;
+
+public class GameManager : MonoBehaviour
+{
+    public static GameManager Instance { get; private set; }
+
+    public static event Action OnCopsTillArriveEvent;
+    public static event Action OnObjectiveAccomplishedEvent;
+    public static event Action OnTakeOffEvent;
+    public static event Action OnReviveEvent;
+    public static event Action OnCameraAndMotionAlerted;
+    public static event Action OnEngageWithCarryOrDrag;
+
+    [Header("Game settings")]
+    public float TimeTillCopsCall = 90f; //seconds
+    public float TimeTillCopsArrive = 10f; //seconds
+    [SerializeField] private int vanBaseCapacity = 3;
+
+    [Header("Game components")]
+    public PlayerController PlayerScript;
+    [SerializeField] private Camera mainCamera;
+    [SerializeField] private DOTweenAnimation vanLeavingAnim;
+
+    [Header("GAME UI")]
+    [SerializeField] private GameObject tapToPlayText;
+    [SerializeField] private Button tapToPlayButton;
+    [SerializeField] private Button settingsButton;
+    [SerializeField] private Button homeButton;
+    [SerializeField] private TextMeshProUGUI currencyText;
+    [SerializeField] private DOTweenAnimation currencyIconAnim;
+    [SerializeField] private TextMeshProUGUI currencyLostText;
+    [SerializeField] private GameObject joystickObject;
+    [SerializeField] private Transform moneyIconIndicator;
+    [SerializeField] private TextMeshProUGUI levelText;
+    [SerializeField] private TextMeshProUGUI objStealedCountText;
+    [SerializeField] private DOTweenAnimation objStealedCountAnim;
+    [SerializeField] private DOTweenAnimation noiseBarAnim;
+    [SerializeField] private TextMeshProUGUI statusBarText;
+    [SerializeField] private Image getawayLoading;
+    [SerializeField] private HelpTipScript helpTipScript;
+    [Header("Popups")]
+    [SerializeField] private GameObject consentCanvasObj;
+    [SerializeField] private GenericPopupScript optionsPopupScript;
+    [SerializeField] private GameObject gameCanvasObj;
+    [SerializeField] private ItemsLootedPopupScript itemsListPopupScript;
+    [SerializeField] private GameWonPopupManager gameWonPopupManagerScript;
+    [SerializeField] private GameOverPopupManager gameOverPopupManagerScript;
+    [SerializeField] private InteractionPopup interactionPopupScript;
+    [SerializeField] private MoneyPopupManage moneyPopupScript;
+    [Header("Game bar")]
+    [SerializeField] GameObject[] allGameBarIcons;
+    [SerializeField] private Image timerFillImage;
+    [SerializeField] private Image gameplayTimerIconImage;
+    [SerializeField] private Color timerStartColor;
+    [SerializeField] private Color timerEndColor;
+
+
+    private bool gameOver = false;
+    private float getawayTimer = 0f;
+
+    private int vanMaxObjCapacity;
+
+    private float gameplayTimer;
+    private float timerFillImageValue;
+
+    private bool copsArrivingCo = false;
+    [HideInInspector] public bool CopsArrivingTimer = false;
+    private bool isInGameplay = false;
+    [HideInInspector] public bool IsOnGetawayTrigger = false;
+    private bool objectiveCompleted = false;
+    private bool vanRanOutOfSpace = false;
+    private bool handTipClosed;
+
+    private int currentObjCount = 0;
+    private float slowDownTimeUpgrade = 0f;
+
+    //currency anim
+    private float gatheredCurrencyCounter = 0;
+    private float currentAnimatedCurrency = 0;
+    private float finalAnimatedCurrency = 0;
+    private Coroutine animateCurrencyCountCo;
+    private float animatedCurrencyTransParam;
+
+    private Transform[] sleepyManPathPoints;
+
+    //count on how much money player has made in this level (pickable)
+    private int gatheredFromPickable = 0;
+    private int levelIndex = 0;
+
+    private bool applyingBonusTime = false;
+
+    private void Awake()
+    {
+        Instance = this;
+
+        tapToPlayButton.onClick.AddListener(() => {
+
+            StartGame();
+
+        });
+
+        settingsButton.onClick.AddListener(() => {
+
+            optionsPopupScript.OpenWindow();
+            Time.timeScale = 0f;
+            SoundManager.Instance.PlaySound(SoundManager.SoundType.ClickSound);
+
+        });
+
+        homeButton.onClick.AddListener(() => {
+         
+            SoundManager.Instance.PlaySound(SoundManager.SoundType.ClickSound);
+            GoToMainMenu();
+
+        });
+    }
+
+    private void Start()
+    {
+        Time.timeScale = 1f;
+
+        if (DataManager.Instance.CurrentGlobalData.PlayedGameplayTutorial == 1)
+            vanMaxObjCapacity = vanBaseCapacity + (2 * DataManager.Instance.RequestVanLevelIndex());
+        else
+            vanMaxObjCapacity = 2;
+
+        slowDownTimeUpgrade = 1f + (float)DataManager.Instance.RequestCharacterLevelUpgradeIndex() / 40f;
+
+        UpdateCurrency(0);
+
+        levelText.text = ConstantStrings.LevelString + DataManager.Instance.ReturnCurrentLevelVisualIndex().ToString();
+
+        levelIndex = DataManager.Instance.ReturnCurrentLevelIndex();
+        Instantiate(Resources.Load(ConstantStrings.LevelPathString + (levelIndex + 1).ToString()));
+
+        ObjectivesManager.Instance.InitObjectiveManager(levelIndex);
+        UpdateObjectiveAndObjCount(0, -2);
+
+        if(DataManager.Instance.CurrentGlobalData.MusicValue == 1)
+            SoundManager.Instance.PlayMusic(SoundManager.MusicType.GameplayMusic);
+
+        //if(DataManager.Instance.CurrentGlobalData.LegalTermsAccepted == 0)
+        //    consentCanvasObj.SetActive(true);
+    }
+
+    private void Update()
+    {
+        if (isInGameplay)
+        {
+            if (!CopsArrivingTimer)
+            {
+                if (!copsArrivingCo)
+                    OnGameplayTimer();
+            }
+            else
+            {
+                if(!IsOnGetawayTrigger)
+                    OnCopsArrivingTimer();
+            }
+
+            if (IsOnGetawayTrigger && objectiveCompleted)
+                OnGetawayCountDown();
+        }
+
+        if (!handTipClosed)
+        {
+            if (Input.GetKey(KeyCode.Mouse0) || PlayerController.IsKeyboardMoveHeld())
+            {
+                StartGame();
+                handTipClosed = true;
+            }
+        }
+    }
+
+    public void StartGame()
+    {
+        if(helpTipScript != null)
+            helpTipScript.CloseCoroutineAndDestroy();
+
+        tapToPlayText.SetActive(false);
+
+        gameOver = false;
+        isInGameplay = true;
+        CopsArrivingTimer = false;
+        copsArrivingCo = false;
+
+        TogglePlayerInput(true);
+
+        if (GameAnalyticsManager.Instance != null)
+            GameAnalyticsManager.Instance.LogLevelEvent(GameAnalyticsSDK.GAProgressionStatus.Start, DataManager.Instance.ReturnCurrentLevelVisualIndex());
+
+        Debug.LogError("Game Started");
+    }
+
+    public void GameWon()
+    {
+        isInGameplay = false;
+        IsOnGetawayTrigger = false;
+
+        TogglePlayerInput(false);
+        PlayerScript.gameObject.SetActive(false);
+
+        OnTakeOffEvent.Invoke();
+        objStealedCountText.gameObject.SetActive(false);
+
+        gameCanvasObj.SetActive(false);
+
+        StartCoroutine(OnGameWonCo());
+
+        if(DataManager.Instance.CurrentGlobalData.PlayedGameplayTutorial == 1)
+            DataManager.Instance.UpdateLevel();
+
+        if (GameAnalyticsManager.Instance != null)
+            GameAnalyticsManager.Instance.LogLevelEvent(GameAnalyticsSDK.GAProgressionStatus.Complete, DataManager.Instance.ReturnCurrentLevelVisualIndex());
+
+        SoundManager.Instance.PlaySound(SoundManager.SoundType.WinSound);
+
+        if (DataManager.Instance.CurrentGlobalData.MusicValue == 1)
+        {
+            SoundManager.Instance.PlayMusic(SoundManager.MusicType.GameplayMusic);
+            SoundManager.Instance.SetMusicVolume(0.65f);
+        }
+
+        Debug.LogError("Game Won");
+    }
+
+    private IEnumerator OnGameWonCo()
+    {
+        vanLeavingAnim.DOPlay();
+
+        yield return new WaitForSeconds(1.65f);
+
+        gameWonPopupManagerScript.OnInitLootedItems(true);
+        itemsListPopupScript.ToggleWindow(true);
+
+        if (DataManager.Instance.CurrentGlobalData.PlayedGameplayTutorial == 0)
+            GameplayTutorialManager.Instance.OpenThirdPhase();
+
+        yield return null;
+    }
+
+    public void GameOver()
+    {
+        if (gameOver)
+            return;
+
+        MMVibrationManager.ContinuousHaptic(0.5f, 0.5f, 0.5f, HapticTypes.MediumImpact);
+
+        TogglePlayerInput(false);
+
+        gameplayTimer = 0;
+        isInGameplay = false;
+        IsOnGetawayTrigger = false;
+
+        gameOverPopupManagerScript.ToggleWindow(true, currentObjCount <= 0, vanRanOutOfSpace);
+
+        //show items lost
+        if(currentObjCount > 0)
+        {
+            itemsListPopupScript.ToggleWindow(true);
+            gameWonPopupManagerScript.OnInitLootedItems(false);
+        }
+
+        gameCanvasObj.SetActive(false);
+
+        Debug.LogError("Game Over");
+
+        if(GameAnalyticsManager.Instance != null)
+            GameAnalyticsManager.Instance.LogLevelEvent(GameAnalyticsSDK.GAProgressionStatus.Fail, DataManager.Instance.ReturnCurrentLevelVisualIndex());
+
+        SoundManager.Instance.PlaySound(SoundManager.SoundType.FailSound);
+
+        gameOver = true;
+    }
+
+    private void OnGameplayTimer()
+    {
+        //gameplayTimer += PlayerScript.IsWalking() && isMakingNoise ? (Time.deltaTime / (noiseParameter / 1.5f)) / slowDownTimeUpgrade : 0f;
+
+        if (gameplayTimer >= TimeTillCopsCall)
+        {
+            OnCopsArriving();
+            return;
+        }
+
+        timerFillImageValue = gameplayTimer / TimeTillCopsCall;
+        timerFillImage.color = Color.Lerp(timerStartColor, timerEndColor, timerFillImageValue);
+        gameplayTimerIconImage.color = Color.Lerp(timerStartColor, timerEndColor, timerFillImageValue);
+        timerFillImage.fillAmount = timerFillImageValue;
+    }
+
+    public void TogglePlayerInput(bool active)
+    {
+        PlayerScript.ToggleInput(active);
+        joystickObject.SetActive(active);
+    }
+
+    public void UpdateNoiseMeeter(float value)
+    {
+        if (copsArrivingCo)
+            return;
+
+        gameplayTimer += (Time.deltaTime / value) / slowDownTimeUpgrade;
+    }
+
+    public void OnCopsArriving()
+    {
+        MMVibrationManager.ContinuousHaptic(0.5f, 0.5f, 0.5f, HapticTypes.MediumImpact);
+
+        gameplayTimer = 0;
+        timerFillImage.color = timerEndColor;
+
+        if (DataManager.Instance.CurrentGlobalData.MusicValue == 1)
+        {
+            SoundManager.Instance.PlayMusic(SoundManager.MusicType.GameplayMusicAlert);
+            SoundManager.Instance.SetMusicVolume(0.65f);
+        }
+
+        SoundManager.Instance.PlaySound(SoundManager.SoundType.FailSound);
+
+        ToggleNoiseBar(true);
+
+        StartCoroutine(OnCopsArrivingTimerCo());
+
+        if(OnCameraAndMotionAlerted != null)
+            OnCameraAndMotionAlerted.Invoke();
+    }
+
+    private IEnumerator OnCopsArrivingTimerCo()
+    {
+        copsArrivingCo = true;
+
+        statusBarText.text = ConstantStrings.CopsIncomingString;
+        timerFillImageValue = 0;
+
+        allGameBarIcons[0].SetActive(false);
+        allGameBarIcons[1].SetActive(true);
+
+        while (timerFillImageValue < 1f)
+        {
+            timerFillImageValue += Time.deltaTime * 2.5f;
+            timerFillImage.fillAmount = timerFillImageValue;
+            yield return null;
+        }
+
+        CopsArrivingTimer = true;
+
+        if(OnCopsTillArriveEvent != null)
+            OnCopsTillArriveEvent.Invoke();
+
+        yield return null;
+    }
+
+    private void OnCopsArrivingTimer()
+    {
+        gameplayTimer += Time.deltaTime;
+
+        if (gameplayTimer >= TimeTillCopsArrive)
+        {
+            GameOver();
+            return;
+        }
+
+        timerFillImageValue = gameplayTimer / TimeTillCopsArrive;
+        timerFillImage.fillAmount = 1f - timerFillImageValue;
+    }
+
+    public void OnInteractionPopup(bool startAnim, float maxTime = 0f, Vector3 pos = default)
+    {
+        if(startAnim)
+        {
+            interactionPopupScript.gameObject.SetActive(true);
+            interactionPopupScript.PlayTimerAnimation(maxTime);
+
+            var canvasPos = mainCamera.WorldToScreenPoint(pos);
+            interactionPopupScript.transform.position = canvasPos;
+        }
+        else
+        {
+            interactionPopupScript.gameObject.SetActive(false);
+        }
+    }
+
+    private void OnGetawayCountDown()
+    {
+        getawayTimer += Time.deltaTime;
+        getawayLoading.fillAmount = getawayTimer / 2f;
+
+        if(getawayTimer >= 2f)
+        {
+            getawayLoading.fillAmount = 1f;
+            GameWon();
+        }
+    }
+
+    public void OnStopGetaway()
+    {
+        IsOnGetawayTrigger = false;
+        getawayTimer = 0f;
+        getawayLoading.fillAmount = 0f;
+    }
+
+    public void UpdatePlayerSpeed(float moveMulti)
+    {
+        PlayerScript.MoveSpeedMulti = moveMulti;
+    }
+
+    public Camera RequestMainCamera()
+    {
+        return mainCamera;
+    }
+
+    public void UpdateObjectiveAndObjCount(int objCountAddValue, int itemLootedIndex)
+    {
+        currentObjCount += objCountAddValue;
+        objStealedCountText.text = currentObjCount.ToString() + "/" + vanMaxObjCapacity.ToString();
+
+        if(objCountAddValue > 0)
+        {
+            objStealedCountText.gameObject.SetActive(false);
+            objStealedCountText.gameObject.SetActive(true);
+        }
+
+        objectiveCompleted = ObjectivesManager.Instance.UpdateObjective(itemLootedIndex);
+
+        if (objectiveCompleted)
+        {
+            OnObjectiveAccomplishedEvent.Invoke();
+            StartCoroutine(OnObjectiveCompleteVibCo());
+        }
+
+        vanRanOutOfSpace = ObjectivesManager.Instance.NoMoreSpaceForReqieredItems(vanMaxObjCapacity - currentObjCount);
+
+        if (vanRanOutOfSpace)
+        {
+            GameOver();        
+        }
+        else
+        {
+            if (currentObjCount >= vanMaxObjCapacity)
+            {
+                getawayTimer = 2f;
+                GameWon();
+            }
+        }
+    }
+
+    public void UpdateCurrency(int value, bool animPopup = true)
+    {
+        if (value == 0)
+        {
+            gatheredCurrencyCounter = DataManager.Instance.ReturnCurrencyData();
+            UpdateCurrencyText(DataManager.Instance.ReturnCurrencyData());
+        }
+        else
+        {
+            gatheredFromPickable += value;
+
+            DataManager.Instance.UpdateCurrency(value);
+
+            finalAnimatedCurrency = DataManager.Instance.ReturnCurrencyData();
+
+            if (animPopup)
+                moneyPopupScript.StartCounting(value);
+
+            if (animateCurrencyCountCo != null)
+                StopCoroutine(animateCurrencyCountCo);
+
+            animateCurrencyCountCo = StartCoroutine(AnimateCurrencyCountCo(animPopup));
+        }
+    }
+
+    private IEnumerator AnimateCurrencyCountCo(bool waitWorAnim)
+    {
+        if(waitWorAnim)
+            yield return new WaitForSecondsRealtime(1f);
+
+        while(animatedCurrencyTransParam < 1f)
+        {
+            animatedCurrencyTransParam += Time.unscaledDeltaTime * 1.5f;
+
+            currentAnimatedCurrency = Mathf.Lerp(gatheredCurrencyCounter, finalAnimatedCurrency, animatedCurrencyTransParam);
+
+            UpdateCurrencyText((int)currentAnimatedCurrency);
+            yield return null;
+        }
+
+        gatheredCurrencyCounter = finalAnimatedCurrency;
+        currentAnimatedCurrency = finalAnimatedCurrency;
+        UpdateCurrencyText(DataManager.Instance.ReturnCurrencyData());
+        animatedCurrencyTransParam = 0f;
+
+        yield return null;
+    }
+
+    private void UpdateCurrencyText(int value)
+    {
+        currencyText.text = value.ToString();
+    }
+
+    public void UpdateLootedItems(int index)
+    {
+        MMVibrationManager.Haptic(HapticTypes.MediumImpact, true, false);
+        gameWonPopupManagerScript.AllLootedItemsIndex.Add(index);
+    }
+
+    public void PlayMoneyIconAnim()
+    {
+        currencyIconAnim.DORewind();
+        currencyIconAnim.DOPlay();
+    }
+
+    public Vector3 ReturnMoneyIndicatorPos()
+    {
+        return moneyIconIndicator.position;
+    }
+
+    public void EngageWithCarryOrDrag()
+    {
+        OnEngageWithCarryOrDrag.Invoke();
+    }
+
+    public void OnPlayerRevive()
+    {
+        timerFillImageValue = 0f;
+
+        OnReviveEvent.Invoke();
+
+        statusBarText.text = ConstantStrings.NoiseString;
+        allGameBarIcons[0].SetActive(true);
+        allGameBarIcons[1].SetActive(false);
+
+        gameCanvasObj.SetActive(true);
+
+        gameOverPopupManagerScript.ToggleWindow(false, false, false);
+        itemsListPopupScript.ToggleWindow(false);
+
+        StartGame();
+        gameplayTimer = TimeTillCopsCall;
+        TimeTillCopsArrive = 20f;
+    }
+
+    public void OnBonusTime(float value)
+    {
+        SoundManager.Instance.PlaySound(SoundManager.SoundType.CoffeeSound);
+
+        if (CopsArrivingTimer)
+        {
+            TimeTillCopsArrive += value;
+            return;
+        }
+
+        StartCoroutine(ApplyBonusTimeCo(gameplayTimer - value));
+    }
+
+    private IEnumerator ApplyBonusTimeCo(float totalValue)
+    {
+        ToggleNoiseBar(true);
+        applyingBonusTime = true;
+
+        float initialGameplayTimer = gameplayTimer;
+        float transParameter = 0f;
+
+        while (gameplayTimer > totalValue)
+        {
+            transParameter += Time.deltaTime * 2f;
+            gameplayTimer = Mathf.Lerp(initialGameplayTimer, totalValue, transParameter);
+
+            if (gameplayTimer < 0f)
+            {
+                yield return new WaitForSeconds(0.5f);
+                applyingBonusTime = false;
+                ToggleNoiseBar(false);
+                gameplayTimer = 0f;
+                yield break;
+            }
+
+            yield return null;
+        }
+
+        yield return new WaitForSeconds(0.5f);
+        applyingBonusTime = false;
+        ToggleNoiseBar(false);
+
+        yield return null;
+    }
+
+    public void GoToMainMenu()
+    {
+        SceneManager.LoadScene("MainMenu");
+    }
+
+    public void SubscribeToPathPoints(Transform[] allPathPoints)
+    {
+        sleepyManPathPoints = allPathPoints;
+    }
+
+    public Vector3[] RequestAllPathPoints()
+    {
+        Vector3[] pointsToVector = new Vector3[sleepyManPathPoints.Length];
+
+        for(int i = 0; i < sleepyManPathPoints.Length; ++i)
+        {
+            pointsToVector[i] = sleepyManPathPoints[i].position;
+        }
+
+        return pointsToVector;
+    }
+
+    public void OnWithdrawConsent()
+    {
+        consentCanvasObj.SetActive(true);
+    }
+
+    private IEnumerator OnObjectiveCompleteVibCo()
+    {
+        MMVibrationManager.Haptic(HapticTypes.MediumImpact, true, false);
+
+        yield return new WaitForSecondsRealtime(0.15f);
+
+        MMVibrationManager.Haptic(HapticTypes.MediumImpact, true, false);
+
+        yield return null;
+    }
+
+    public void OnLoseMoneyProgress()
+    {
+        if (gatheredFromPickable == 0)
+        {
+            GoToMainMenu();
+        }
+        else
+        {
+            StartCoroutine(OnLoseMoneyProgressCo());
+        }
+    }
+
+    private IEnumerator OnLoseMoneyProgressCo()
+    {
+        currencyLostText.text = "- " + gatheredFromPickable.ToString();
+        currencyLostText.gameObject.SetActive(true);
+
+        UpdateCurrency(-gatheredFromPickable, false);
+
+        yield return new WaitForSecondsRealtime(2f);
+
+        GoToMainMenu();
+
+        yield return null;
+    }
+
+    public bool CanLeaveWithCar()
+    {
+        return objectiveCompleted == true && PlayerScript.IsCarrying == false;
+    }
+
+    public void ToggleNoiseBar(bool active)
+    {
+        if(!copsArrivingCo && !CopsArrivingTimer && !applyingBonusTime)
+        {
+            if (!noiseBarAnim.gameObject.activeInHierarchy)
+                noiseBarAnim.gameObject.SetActive(true);
+
+            if (PlayerScript.IsCarrying)
+            {
+                noiseBarAnim.DORewind();
+            }
+            else
+            {
+                if(active)
+                {
+                    noiseBarAnim.DORewind();
+                }
+                else
+                {
+                    noiseBarAnim.DORestart();
+                }
+            }
+        }
+    }
+
+    private void OnDestroy()
+    {
+        OnCopsTillArriveEvent = null;
+        OnObjectiveAccomplishedEvent = null;
+        OnTakeOffEvent = null;
+        OnReviveEvent = null;
+        OnCameraAndMotionAlerted = null;
+        OnEngageWithCarryOrDrag = null;
+    }
+}

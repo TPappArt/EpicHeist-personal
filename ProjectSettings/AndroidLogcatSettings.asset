@@ -1,0 +1,119 @@
+{
+    "m_SelectedDeviceId": "42004918a85b6575",
+    "m_SelectedPackage": {
+        "deviceId": "42004918a85b6575",
+        "name": "com.Pixelwarp.HouseHeist",
+        "processId": 24705,
+        "exited": true
+    },
+    "m_SelectedPriority": 0,
+    "m_KnownPackagesForSerialization": [
+        {
+            "deviceId": "5302ca1e",
+            "name": "com.Pixelwarp.MoveOut",
+            "processId": 5800,
+            "exited": true
+        },
+        {
+            "deviceId": "5302ca1e",
+            "name": "com.Pixelwarp.HouseHeist",
+            "processId": 12595,
+            "exited": true
+        },
+        {
+            "deviceId": "5302ca1e",
+            "name": "com.Pixelwarp.HouseHeist",
+            "processId": 21911,
+            "exited": true
+        },
+        {
+            "deviceId": "5302ca1e",
+            "name": "com.Pixelwarp.HouseHeist",
+            "processId": 27496,
+            "exited": true
+        },
+        {
+            "deviceId": "5302ca1e",
+            "name": "com.Pixelwarp.HouseHeist",
+            "processId": 31033,
+            "exited": true
+        },
+        {
+            "deviceId": "5302ca1e",
+            "name": "com.Pixelwarp.HouseHeist",
+            "processId": 31826,
+            "exited": false
+        },
+        {
+            "deviceId": "5302ca1e",
+            "name": "com.Pixelwarp.HouseHeist",
+            "processId": 6671,
+            "exited": false
+        },
+        {
+            "deviceId": "WCV0219320000657",
+            "name": "com.Pixelwarp.MoveOut",
+            "processId": 29277,
+            "exited": false
+        },
+        {
+            "deviceId": "42004918a85b6575",
+            "name": "com.Pixelwarp.HouseHeist",
+            "processId": 24705,
+            "exited": true
+        }
+    ],
+    "m_Tags": {
+        "m_Entries": [
+            {
+                "m_Name": "Filter by all listed tags",
+                "m_Selected": false
+            },
+            {
+                "m_Name": "No Filter",
+                "m_Selected": true
+            },
+            {
+                "m_Name": "",
+                "m_Selected": false
+            },
+            {
+                "m_Name": "Tag Control...",
+                "m_Selected": false
+            },
+            {
+                "m_Name": "",
+                "m_Selected": false
+            },
+            {
+                "m_Name": "Unity",
+                "m_Selected": false
+            },
+            {
+                "m_Name": "CRASH",
+                "m_Selected": false
+            }
+        ]
+    },
+    "m_MemoryViewerState": {
+        "MemoryWindowHeight": 300.0,
+        "MemoryWindowWidth": 170.0,
+        "MemoryTypeEnabled": [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+        ],
+        "MemoryGroup": 1,
+        "Behavior": 1
+    },
+    "m_Filter": "",
+    "m_FilterIsRegularExpression": false,
+    "m_SymbolPaths": []
+}
