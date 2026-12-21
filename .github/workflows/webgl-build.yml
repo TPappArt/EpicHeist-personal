@@ -4,13 +4,17 @@
 #   UNITY_EMAIL     Unity account email
 #   UNITY_PASSWORD  Unity account password
 # Run it from the Actions tab ("Build WebGL" > Run workflow) or by pushing to main.
-# The finished build is attached to the run as "EpicHeist-WebGL".
+# The finished build is attached to the run as "EpicHeist-WebGL" and published
+# to the gh-pages branch (playable via GitHub Pages once Pages is turned on).
 name: Build WebGL
 
 on:
   workflow_dispatch:
   push:
     branches: [main]
+
+permissions:
+  contents: write
 
 concurrency:
   group: webgl-build
@@ -51,3 +55,13 @@ jobs:
           name: EpicHeist-WebGL
           path: Builds/WebGL/EpicHeist
           if-no-files-found: error
+
+      # Keep the latest playable build on the gh-pages branch, so it can be served
+      # by GitHub Pages and copied onto the Pixelwarp Play page.
+      - uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: Builds/WebGL/EpicHeist
+          publish_branch: gh-pages
+          force_orphan: true
+          commit_message: "WebGL build ${{ github.sha }}"
