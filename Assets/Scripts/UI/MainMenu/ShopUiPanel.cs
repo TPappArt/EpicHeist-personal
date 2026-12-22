@@ -127,8 +127,19 @@ public class ShopUiPanel : MonoBehaviour
 
         itemSpritesFromAtlas = itemSpritesFromAtlas.OrderBy(sprite => sprite.name).ToArray();
 
+        // Clothes found in levels come after the original ones.
+        if (shopSelectedIndex == 0)
+        {
+            itemSpritesFromAtlas = itemSpritesFromAtlas
+                .Concat(WardrobeCatalog.InCategory(categoryIndex).Select(piece => WardrobeCatalog.LoadIcon(piece)))
+                .ToArray();
+        }
+
         for (int i = 0; i < itemImages.Length; ++i)
         {
+            // A question mark means there is something to find, so drop the slots with nothing in them.
+            itemButtons[i].gameObject.SetActive(shopSelectedIndex != 0 || i < itemSpritesFromAtlas.Length);
+
             if (i > itemSpritesFromAtlas.Length - 1)
             {
                 itemImages[i].sprite = questionMarkSprite;

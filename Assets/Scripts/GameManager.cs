@@ -139,7 +139,13 @@ public class GameManager : MonoBehaviour
         levelText.text = ConstantStrings.LevelString + DataManager.Instance.ReturnCurrentLevelVisualIndex().ToString();
 
         levelIndex = DataManager.Instance.ReturnCurrentLevelIndex();
-        Instantiate(Resources.Load(ConstantStrings.LevelPathString + (levelIndex + 1).ToString()));
+
+        if (LevelCatalog.IsComposed(levelIndex))
+            LevelComposer.Build(LevelCatalog.Get(levelIndex));
+        else
+            Instantiate(Resources.Load(ConstantStrings.LevelPathString + (levelIndex + 1).ToString()));
+
+        HideClothes();
 
         ObjectivesManager.Instance.InitObjectiveManager(levelIndex);
         UpdateObjectiveAndObjCount(0, -2);
@@ -149,6 +155,50 @@ public class GameManager : MonoBehaviour
 
         //if(DataManager.Instance.CurrentGlobalData.LegalTermsAccepted == 0)
         //    consentCanvasObj.SetActive(true);
+    }
+
+    private void HideClothes()
+    {
+        // The first level is the tutorial, keep it simple.
+        if (levelIndex == 0)
+            return;
+
+        WardrobeCatalog.Piece piece = WardrobeCatalog.PieceForLevel(levelIndex);
+        Vector3 spot;
+
+        if (piece != null && HidingSpots.TryFind(levelIndex, out spot))
+        {
+            // ?level=12&clothes=door puts them just inside the front door, to try picking them up.
+            if (DataManager.Instance.IsPreview && Application.absoluteURL.Contains("clothes=door"))
+                spot = HidingSpots.Reachable()[0];
+
+            ClothesFind.Create(piece, spot);
+
+            if (DataManager.Instance.IsPreview)
+                Debug.Log("Hidden here: " + piece.Name + " at " + spot);
+        }
+
+        if (DataManager.Instance.IsPreview)
+            HidingSpots.LogLoot();
+    }
+
+    /// <summary>Shows a short message in the middle of the screen for a few seconds.</summary>
+    public void ShowToast(string message)
+    {
+        TextMeshProUGUI toast = Instantiate(levelText, gameCanvasObj.transform);
+        RectTransform rect = toast.rectTransform;
+        rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 0.5f);
+        rect.anchoredPosition = new Vector2(0f, 110f);
+        rect.sizeDelta = new Vector2(340f, 90f);
+
+        toast.text = message;
+        toast.enableAutoSizing = true;
+        toast.fontSizeMin = 14f;
+        toast.fontSizeMax = 32f;
+
+        rect.localScale = Vector3.zero;
+        rect.DOScale(1f, 0.35f).SetEase(Ease.OutBack);
+        Destroy(toast.gameObject, 3f);
     }
 
     private void Update()
