@@ -63,6 +63,9 @@ public class GameManager : MonoBehaviour
     [SerializeField] private Color timerEndColor;
 
 
+    // Coffee quietens the house a lot, but only buys this many seconds once the cops are coming.
+    private const float maxBonusTimeWithCops = 10f;
+
     private bool gameOver = false;
     private float getawayTimer = 0f;
 
@@ -604,7 +607,7 @@ public class GameManager : MonoBehaviour
 
         if (CopsArrivingTimer)
         {
-            TimeTillCopsArrive += value;
+            TimeTillCopsArrive += Mathf.Min(value, maxBonusTimeWithCops);
             return;
         }
 

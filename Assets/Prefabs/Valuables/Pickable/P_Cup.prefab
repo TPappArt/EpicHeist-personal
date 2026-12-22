@@ -128,7 +128,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1c26555a11f2acb4a9fffbf109cb381e, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  bonusTimeValue: 10
+  bonusTimeValue: 30
   particleEffect: {fileID: 6155261722506887366}
 --- !u!65 &1462814490619723021
 BoxCollider:
