@@ -153,7 +153,7 @@ public class ValuableObject : MonoBehaviour
 
         if(Type == ValuableType.Pickable)
         {
-            int itemWorthValue = relativeWorth + (relativeWorth/2 + 7) * vanUpLevel;
+            int itemWorthValue = LootPrices.Price(relativeWorth, vanUpLevel);
             GameManager.Instance.UpdateCurrency(itemWorthValue);
             GameManager.Instance.UpdateObjectiveAndObjCount(0, ItemIndex);
         }

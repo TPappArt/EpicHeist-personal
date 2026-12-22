@@ -83,7 +83,7 @@ public class GameWonPopupManager : MonoBehaviour
             }
 
             int relativeWorth = ItemsDatabaseManager.Instance.ReturnItemWorth(AllLootedItemsIndex[i]);
-            int itemWorthValue = relativeWorth + (relativeWorth / 2 + 7) * vanUpLevel;
+            int itemWorthValue = LootPrices.Price(relativeWorth, vanUpLevel);
 
             if (ReturnItemIndexWithAd() == -1 || !gameWon)
             {
@@ -184,12 +184,12 @@ public class GameWonPopupManager : MonoBehaviour
 
             if (allItemObjects[index].SoldWithAd)
             {
-                itemWorthValue = (relativeWorth + (relativeWorth / 2 + 7) * vanUpLevel) * 3;
+                itemWorthValue = (LootPrices.Price(relativeWorth, vanUpLevel)) * 3;
                 Debug.LogError("Sold with ad");
             }
             else
             {
-                itemWorthValue = (relativeWorth + (relativeWorth / 2 + 7) * vanUpLevel);
+                itemWorthValue = (LootPrices.Price(relativeWorth, vanUpLevel));
             }
 
             UpdateSellingOffers(-itemWorthValue);
@@ -205,7 +205,7 @@ public class GameWonPopupManager : MonoBehaviour
         else
         {
             //When we sell with ad, after the ad, we want to make the item as it was normal and add the hot item value to sell all currency
-            itemWorthValue = (relativeWorth + (relativeWorth / 2 + 7) * vanUpLevel) * 3;
+            itemWorthValue = (LootPrices.Price(relativeWorth, vanUpLevel)) * 3;
 
             UpdateSellingOffers(itemWorthValue);
 

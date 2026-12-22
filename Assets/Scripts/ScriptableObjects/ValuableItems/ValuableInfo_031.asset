@@ -13,4 +13,4 @@ MonoBehaviour:
   m_Name: ValuableInfo_031
   m_EditorClassIdentifier: 
   ItemImageSprite: {fileID: 21300000, guid: 528d3278ab0cc884091c3b0d57dde4a7, type: 3}
-  ItemWorth: 676
+  ItemWorth: 1352
