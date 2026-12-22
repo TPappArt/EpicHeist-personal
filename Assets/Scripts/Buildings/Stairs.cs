@@ -8,6 +8,9 @@ public class Stairs : MonoBehaviour
 {
     private const float length = 3f, width = 1.2f;
 
+    // Far enough out that an item carried in front of the player does not get in the way.
+    private const float reach = 1f;
+
     private bool goesUp;
     private Vector3 bottom, top;
 
@@ -25,8 +28,8 @@ public class Stairs : MonoBehaviour
         Vector3 bottom = position + new Vector3(0f, 0f, 0.55f);
         Vector3 top = position + new Vector3(0f, Building.StoreyHeight, -length - 0.6f);
 
-        AddEnd(model.transform, new Vector3(0f, 0.5f, 0.05f), true, bottom, top);
-        AddEnd(model.transform, new Vector3(0f, Building.StoreyHeight + 0.5f, -length - 0.05f), false, bottom, top);
+        AddEnd(model.transform, new Vector3(0f, 0.5f, -0.1f + reach / 2f), true, bottom, top);
+        AddEnd(model.transform, new Vector3(0f, Building.StoreyHeight + 0.5f, -length + 0.2f - reach / 2f), false, bottom, top);
 
         // Keeps people upstairs from falling down the hole.
         BoxCollider edge = model.AddComponent<BoxCollider>();
@@ -42,7 +45,7 @@ public class Stairs : MonoBehaviour
 
         BoxCollider box = obj.AddComponent<BoxCollider>();
         box.isTrigger = true;
-        box.size = new Vector3(width - 0.2f, 1f, 0.3f);
+        box.size = new Vector3(width - 0.2f, 1f, reach);
 
         Stairs stairs = obj.AddComponent<Stairs>();
         stairs.goesUp = goesUp;
