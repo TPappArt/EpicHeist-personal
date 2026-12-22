@@ -156,6 +156,9 @@ public class GameManager : MonoBehaviour
 
         HideClothes();
 
+        if (PreviewTools.IsCalm)
+            gameObject.AddComponent<PreviewTools>();
+
         if (Crew.Has(Crew.Skill.Lookout))
             GuardRoutes.Create();
 

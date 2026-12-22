@@ -127,6 +127,7 @@ To look at one level, add to the address of the game (nothing is saved in this m
 - `?level=12&clothes=door` puts the hidden clothes just inside the front door.
 - `?level=12&clothes=all` fills the wardrobe.
 - `?level=16&crew=all` brings Fingers along with all his skills. 16 is the bank, 17 the prison, 18 the castle.
+- `&calm=1` with a level makes guards and cameras ignore you, and shows your position in the console.
 - `?hideout=3` opens the hideout with the first three places on the map finished.
 
 The browser console then lists every item of loot with its number and how close the player can get to it. Anything above about 0.75 cannot be picked up.
