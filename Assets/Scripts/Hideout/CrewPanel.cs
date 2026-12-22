@@ -29,6 +29,7 @@ public class CrewPanel
     {
         RectTransform group = ui.Group("CrewScreen");
         screen = group.gameObject;
+        ui.Fill(group, new Color(0f, 0f, 0f, 0.55f));
         Vector2 middle = new Vector2(0.5f, 0.5f), top = new Vector2(0.5f, 1f);
 
         RectTransform box = ui.Panel(group, middle, new Vector2(0f, 10f), new Vector2(400f, 500f));

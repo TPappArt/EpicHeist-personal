@@ -46,7 +46,23 @@ public class MenuUi
         color.a = Mathf.Max(color.a, 0.95f);
         image.color = color;
         Place(image.rectTransform, parent, anchor, position, size);
+
+        // The sample is see-through; a dark back keeps the text readable.
+        Image back = Fill(image.transform, new Color(0.11f, 0.2f, 0.34f, 0.88f));
+        back.rectTransform.offsetMin = new Vector2(5f, 5f);
+        back.rectTransform.offsetMax = new Vector2(-5f, -5f);
         return image.rectTransform;
+    }
+
+    /// <summary>A plain colour over the whole parent. It also stops taps from reaching what is behind it.</summary>
+    public Image Fill(Transform parent, Color color)
+    {
+        Image image = new GameObject("Fill", typeof(RectTransform)).AddComponent<Image>();
+        image.color = color;
+        Place(image.rectTransform, parent, Vector2.zero, Vector2.zero, Vector2.zero);
+        image.rectTransform.anchorMax = Vector2.one;
+        image.rectTransform.offsetMin = image.rectTransform.offsetMax = Vector2.zero;
+        return image;
     }
 
     public TextMeshProUGUI Text(Transform parent, Vector2 anchor, Vector2 position, Vector2 size, float fontSize, Color color)
