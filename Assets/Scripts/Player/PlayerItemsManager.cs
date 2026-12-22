@@ -20,13 +20,21 @@ public class PlayerItemsManager : MonoBehaviour
             AddFoundClothes(i);
     }
 
-    // Adds the clothes found in levels: copies of the original meshes in new colours.
+    // Adds the clothes found in levels: models of their own, or original meshes in new colours.
     private void AddFoundClothes(int category)
     {
         List<GameObject> clothes = new List<GameObject>(allClothes[category].allClothesObj);
 
         foreach (WardrobeCatalog.Piece piece in WardrobeCatalog.InCategory(category))
         {
+            if (piece.HasOwnModel)
+            {
+                GameObject model = ModelLibrary.Clothing(piece.Icon, clothes[0].transform.parent);
+                model.SetActive(false);
+                clothes.Add(model);
+                continue;
+            }
+
             GameObject original = clothes[piece.BaseIndex];
             GameObject copy = Instantiate(original, original.transform.parent);
             copy.name = piece.Icon;

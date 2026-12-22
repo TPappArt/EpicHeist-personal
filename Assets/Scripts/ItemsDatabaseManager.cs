@@ -24,11 +24,11 @@ public class ItemsDatabaseManager : MonoBehaviour
 
     public int ReturnItemWorth(int index)
     {
-        return itemDataDict[index].ItemWorth;
+        return LootCatalog.Has(index) ? LootCatalog.Get(index).Worth : itemDataDict[index].ItemWorth;
     }
 
     public Sprite ReturnItemSpr(int index)
     {
-        return itemDataDict[index].ItemImageSprite;
+        return LootCatalog.Has(index) ? LootCatalog.LoadIcon(index) : itemDataDict[index].ItemImageSprite;
     }
 }

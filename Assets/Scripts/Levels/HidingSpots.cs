@@ -8,8 +8,8 @@ using UnityEngine;
 public static class HidingSpots
 {
     private const float step = 0.25f;
-    private const float minX = -9.75f, minZ = -7f;
-    private const int columns = 59, rows = 48;
+    private const float minX = -9.75f, minZ = -10f;
+    private const int columns = 59, rows = 60;
     private static readonly Vector3 frontDoor = new Vector3(-5f, 0f, 4f);
 
     /// <summary>
@@ -33,6 +33,12 @@ public static class HidingSpots
 
     public static List<Vector3> Reachable()
     {
+        return Reachable(frontDoor);
+    }
+
+    /// <summary>Every spot that can be walked to from the start, on the same floor.</summary>
+    private static List<Vector3> Reachable(Vector3 from)
+    {
         Physics.SyncTransforms();
 
         List<Vector3> found = new List<Vector3>();
@@ -40,7 +46,7 @@ public static class HidingSpots
         Queue<Vector2Int> open = new Queue<Vector2Int>();
 
         Vector2Int start = new Vector2Int(
-            Mathf.RoundToInt((frontDoor.x - minX) / step), Mathf.RoundToInt((frontDoor.z - minZ) / step));
+            Mathf.RoundToInt((from.x - minX) / step), Mathf.RoundToInt((from.z - minZ) / step));
         seen[start.x, start.y] = true;
         open.Enqueue(start);
 
@@ -49,7 +55,7 @@ public static class HidingSpots
         while (open.Count > 0)
         {
             Vector2Int cell = open.Dequeue();
-            found.Add(ToWorld(cell));
+            found.Add(ToWorld(cell, from.y));
 
             foreach (Vector2Int direction in directions)
             {
@@ -60,7 +66,7 @@ public static class HidingSpots
 
                 seen[next.x, next.y] = true;
 
-                if (IsFree(ToWorld(next), 0.22f))
+                if (IsFree(ToWorld(next, from.y), 0.22f))
                     open.Enqueue(next);
             }
         }
@@ -74,7 +80,25 @@ public static class HidingSpots
     /// </summary>
     public static void LogLoot()
     {
+        // Locks do not count, only walls and furniture.
+        List<Collider> locks = new List<Collider>();
+
+        foreach (Door door in Object.FindObjectsOfType<Door>())
+            locks.Add(door.GetComponent<Collider>());
+
+        locks.RemoveAll(collider => !collider.enabled);
+        locks.ForEach(collider => collider.enabled = false);
+
         List<Vector3> reachable = Reachable();
+
+        if (Building.Current != null)
+        {
+            foreach (Vector3 landing in Building.Current.Landings)
+                reachable.AddRange(Reachable(landing));
+        }
+
+        locks.ForEach(collider => collider.enabled = true);
+
         List<string> lines = new List<string>();
 
         foreach (ValuableObject loot in Object.FindObjectsOfType<ValuableObject>())
@@ -85,6 +109,10 @@ public static class HidingSpots
             foreach (Vector3 position in reachable)
             {
                 Vector3 offset = collider.bounds.ClosestPoint(position) - position;
+
+                if (Mathf.Abs(offset.y) > 1.5f)
+                    continue;
+
                 offset.y = 0f;
                 gap = Mathf.Min(gap, offset.magnitude);
             }
@@ -96,9 +124,9 @@ public static class HidingSpots
             string.Join(", ", lines.ToArray()));
     }
 
-    private static Vector3 ToWorld(Vector2Int cell)
+    private static Vector3 ToWorld(Vector2Int cell, float height)
     {
-        return new Vector3(minX + cell.x * step, 0f, minZ + cell.y * step);
+        return new Vector3(minX + cell.x * step, height, minZ + cell.y * step);
     }
 
     private static bool IsFree(Vector3 position, float halfWidth)

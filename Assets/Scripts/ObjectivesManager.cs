@@ -32,6 +32,7 @@ public class ObjectivesManager : MonoBehaviour
     private string objectiveFinalString;
     private int countAllItemsLeft;
     private int levelIndex;
+    private string opening = ConstantStrings.StealString;
 
     private void Awake()
     {
@@ -47,22 +48,35 @@ public class ObjectivesManager : MonoBehaviour
     public void InitObjectiveManager(int lvlIndex)
     {
         levelIndex = lvlIndex;
-        currentObjective = LevelCatalog.IsComposed(levelIndex)
-            ? FromCatalog(LevelCatalog.Get(levelIndex))
-            : allObjectives[levelIndex];
+
+        if (Building.Current != null)
+        {
+            currentObjective = FromGoals(Building.Current.Goals);
+
+            if (Building.Current.Opening != null)
+                opening = ConstantStrings.ObjectiveIconString + Building.Current.Opening + " ";
+        }
+        else if (LevelCatalog.IsComposed(levelIndex))
+        {
+            currentObjective = FromGoals(LevelCatalog.Get(levelIndex).Goals);
+        }
+        else
+        {
+            currentObjective = allObjectives[levelIndex];
+        }
     }
 
-    private static ObjectiveClass FromCatalog(LevelCatalog.Definition definition)
+    private static ObjectiveClass FromGoals(LevelCatalog.Goal[] goals)
     {
         ObjectiveClass objective = new ObjectiveClass
         {
-            AllObjTextInOrder = new string[definition.Goals.Length],
-            ObjCountAndIndexes = new ObjCountAndIndexesClass[definition.Goals.Length]
+            AllObjTextInOrder = new string[goals.Length],
+            ObjCountAndIndexes = new ObjCountAndIndexesClass[goals.Length]
         };
 
-        for (int i = 0; i < definition.Goals.Length; ++i)
+        for (int i = 0; i < goals.Length; ++i)
         {
-            LevelCatalog.Goal goal = definition.Goals[i];
+            LevelCatalog.Goal goal = goals[i];
 
             objective.AllObjTextInOrder[i] = goal.Text;
             objective.ObjCountAndIndexes[i] = new ObjCountAndIndexesClass
@@ -79,7 +93,7 @@ public class ObjectivesManager : MonoBehaviour
     public bool UpdateObjective(int itemIndex)
     {
         objectiveFinalString = string.Empty;
-        objectiveFinalString += ConstantStrings.StealString;
+        objectiveFinalString += opening;
 
         if(itemIndex != -2)
         {

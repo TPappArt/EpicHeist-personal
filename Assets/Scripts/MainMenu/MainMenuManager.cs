@@ -46,6 +46,9 @@ public class MainMenuManager : MonoBehaviour
     private float animatedCurrencyTransParam;
     private int characterUpgradeFinalPrice;
     private int vanUpgradeFinalPrice;
+    private Hideout hideout;
+
+    public GameObject VanObject { get { return allVansScript.gameObject; } }
 
     private void Awake()
     {
@@ -53,8 +56,7 @@ public class MainMenuManager : MonoBehaviour
 
         playButton.onClick.AddListener(() => {
 
-            SoundManager.Instance.PlaySound(SoundManager.SoundType.ClickSound);
-            SceneManager.LoadScene("GameScene");
+            hideout.OpenMap();
 
         });
 
@@ -96,6 +98,10 @@ public class MainMenuManager : MonoBehaviour
 
         OnUpdateUpgradeCharPriceText();
         OnUpdateUpgradeVanPriceText();
+
+        Image panel = shopUiPanelScript.transform.Find("ClothesListObj/ClothesList").GetComponent<Image>();
+        hideout = Hideout.Create(this, new MenuUi(playButton.transform.parent, heistLevelText, playButton, panel));
+        MenuUi.SetLabel(playButton, "Pick a job");
 
         if (DataManager.Instance.CurrentGlobalData.MusicValue == 1)
             SoundManager.Instance.PlayMusic(SoundManager.MusicType.MainMenuMusic);
@@ -151,7 +157,34 @@ public class MainMenuManager : MonoBehaviour
 
     private void UpdateLevelText()
     {
-        heistLevelText.text = ConstantStrings.LevelString + DataManager.Instance.ReturnCurrentLevelVisualIndex().ToString();
+        int opened = LocationProgress.JustOpened;
+        MenuUi.Fit(heistLevelText, heistLevelText.fontSize);
+        heistLevelText.text = opened >= 0 ? "New on the map:\n" + LocationCatalog.All[opened].Name : "The Hideout";
+    }
+
+    /// <summary>Hides everything of the menu but the money and the settings, for the map.</summary>
+    public void ShowMenu(bool visible)
+    {
+        heistLevelText.gameObject.SetActive(visible);
+        playButton.gameObject.SetActive(visible);
+        clothesButton.gameObject.SetActive(visible);
+        characterUpgradeButton.transform.parent.gameObject.SetActive(visible);
+        vanUpgradeButton.transform.parent.gameObject.SetActive(visible);
+
+        // The first object is the canvas itself, the others are the level signs in the scene.
+        for (int i = 1; i < allObjsToDisableOnChangeClothes.Length; ++i)
+            allObjsToDisableOnChangeClothes[i].SetActive(visible);
+    }
+
+    /// <summary>Pays for something in the hideout, if there is enough money.</summary>
+    public bool TryPay(int price)
+    {
+        if (DataManager.Instance.ReturnCurrencyData() < price)
+            return false;
+
+        UpdateCurrency(-price);
+        CheckUpgradeAvailability();
+        return true;
     }
 
     public void OnUpgradeCharacter()

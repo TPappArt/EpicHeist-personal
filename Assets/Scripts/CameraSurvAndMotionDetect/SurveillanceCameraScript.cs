@@ -16,6 +16,13 @@ public class SurveillanceCameraScript : MonoBehaviour
     private Quaternion endRotation;
     private float rotationParameter = 0f;
 
+    /// <summary>For cameras placed in code: how far it turns, in degrees. Call it before the first frame.</summary>
+    public void SetSweep(float min, float max)
+    {
+        minAngle = min;
+        maxAngle = max;
+    }
+
     private void Start()
     {
         initialRotation = transform.localEulerAngles;

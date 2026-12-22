@@ -97,6 +97,10 @@ public class GameManager : MonoBehaviour
     //count on how much money player has made in this level (pickable)
     private int gatheredFromPickable = 0;
     private int levelIndex = 0;
+    private int moneyAtStart = 0;
+    private bool jobWon = false;
+    private bool prisonerInVan = false;
+    private bool driverUsed = false;
 
     private bool applyingBonusTime = false;
 
@@ -139,16 +143,21 @@ public class GameManager : MonoBehaviour
 
         UpdateCurrency(0);
 
-        levelText.text = ConstantStrings.LevelString + DataManager.Instance.ReturnCurrentLevelVisualIndex().ToString();
-
         levelIndex = DataManager.Instance.ReturnCurrentLevelIndex();
+        moneyAtStart = DataManager.Instance.ReturnCurrencyData();
+        levelText.text = LocationCatalog.All[LocationCatalog.IndexOfJob(levelIndex)].Name;
 
-        if (LevelCatalog.IsComposed(levelIndex))
+        if (LevelCatalog.IsBuilding(levelIndex))
+            LoadBuilding();
+        else if (LevelCatalog.IsComposed(levelIndex))
             LevelComposer.Build(LevelCatalog.Get(levelIndex));
         else
             Instantiate(Resources.Load(ConstantStrings.LevelPathString + (levelIndex + 1).ToString()));
 
         HideClothes();
+
+        if (Crew.Has(Crew.Skill.Lookout))
+            GuardRoutes.Create();
 
         ObjectivesManager.Instance.InitObjectiveManager(levelIndex);
         UpdateObjectiveAndObjCount(0, -2);
@@ -160,25 +169,38 @@ public class GameManager : MonoBehaviour
         //    consentCanvasObj.SetActive(true);
     }
 
+    private void LoadBuilding()
+    {
+        Building building = Building.Create(LevelCatalog.BuildingName(levelIndex));
+
+        if (building.EscapeTime > 0f)
+            TimeTillCopsArrive = building.EscapeTime;
+    }
+
     private void HideClothes()
     {
         // The first level is the tutorial, keep it simple.
         if (levelIndex == 0)
             return;
 
-        WardrobeCatalog.Piece piece = WardrobeCatalog.PieceForLevel(levelIndex);
-        Vector3 spot;
+        List<WardrobeCatalog.Piece> pieces = WardrobeCatalog.PiecesForLevel(levelIndex);
 
-        if (piece != null && HidingSpots.TryFind(levelIndex, out spot))
+        for (int i = 0; i < pieces.Count; ++i)
         {
+            Vector3 spot;
+
+            // Two pieces never share a spot: the numbers pick different ones.
+            if (!HidingSpots.TryFind(levelIndex + i * 4, out spot))
+                continue;
+
             // ?level=12&clothes=door puts them just inside the front door, to try picking them up.
             if (DataManager.Instance.IsPreview && Application.absoluteURL.Contains("clothes=door"))
-                spot = HidingSpots.Reachable()[0];
+                spot = HidingSpots.Reachable()[i * 12];
 
-            ClothesFind.Create(piece, spot);
+            ClothesFind.Create(pieces[i], spot);
 
             if (DataManager.Instance.IsPreview)
-                Debug.Log("Hidden here: " + piece.Name + " at " + spot);
+                Debug.Log("Hidden here: " + pieces[i].Name + " at " + spot);
         }
 
         if (DataManager.Instance.IsPreview)
@@ -253,8 +275,17 @@ public class GameManager : MonoBehaviour
         Debug.LogError("Game Started");
     }
 
+    /// <summary>The prisoner reached the van: that was the goal.</summary>
+    public void OnPrisonerInVan()
+    {
+        prisonerInVan = true;
+        UpdateObjectiveAndObjCount(0, LootCatalog.Prisoner);
+    }
+
     public void GameWon()
     {
+        jobWon = true;
+
         isInGameplay = false;
         IsOnGetawayTrigger = false;
 
@@ -418,6 +449,14 @@ public class GameManager : MonoBehaviour
 
         if (gameplayTimer >= TimeTillCopsArrive)
         {
+            if (!driverUsed && Crew.Has(Crew.Skill.Driver))
+            {
+                driverUsed = true;
+                OnPlayerRevive();
+                ShowToast(Crew.Name + " pulled you out!\nOne more chance.");
+                return;
+            }
+
             GameOver();
             return;
         }
@@ -598,7 +637,7 @@ public class GameManager : MonoBehaviour
 
         StartGame();
         gameplayTimer = TimeTillCopsCall;
-        TimeTillCopsArrive = 20f;
+        TimeTillCopsArrive = Mathf.Max(20f, TimeTillCopsArrive);
     }
 
     public void OnBonusTime(float value)
@@ -648,6 +687,17 @@ public class GameManager : MonoBehaviour
 
     public void GoToMainMenu()
     {
+        if (jobWon)
+        {
+            jobWon = false;
+
+            if (prisonerInVan)
+                DataManager.Instance.CurrentGlobalData.CrewFreed = 1;
+
+            LocationProgress.AddTake(levelIndex, DataManager.Instance.ReturnCurrencyData() - moneyAtStart);
+            DataManager.Instance.SaveGlobalData();
+        }
+
         SceneManager.LoadScene("MainMenu");
     }
 

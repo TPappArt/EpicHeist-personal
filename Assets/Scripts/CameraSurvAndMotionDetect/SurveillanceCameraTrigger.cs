@@ -30,7 +30,9 @@ public class SurveillanceCameraTrigger : MonoBehaviour
 
     private void OnTriggerEnter(Collider other)
     {
-        if (other.CompareTag(ConstantStrings.PlayerTag))
+        // A player on another floor of the building is not seen.
+        if (other.CompareTag(ConstantStrings.PlayerTag) &&
+            Mathf.Abs(other.transform.position.y - transform.position.y) < Building.StoreyHeight * 0.6f)
         {
             //Debug.LogError("Test Surv Camera");
             GameManager.Instance.OnCopsArriving();

@@ -27,8 +27,27 @@ public class CameraManager_Menu : MonoBehaviour
         return null;
     }
 
+    private CinemachineVirtualCamera mapCamera;
+
+    /// <summary>Where the normal camera stands.</summary>
+    public Transform NormalView { get { return ReturnCameraByType(CameraType.NormalCamera).transform; } }
+
+    /// <summary>Looks at the map from the given place.</summary>
+    public void OnMapCamera(Vector3 position, Quaternion rotation)
+    {
+        if (mapCamera == null)
+            mapCamera = Instantiate(ReturnCameraByType(CameraType.NormalCamera), transform);
+
+        mapCamera.name = "MapCamera";
+        mapCamera.transform.SetPositionAndRotation(position, rotation);
+        mapCamera.Priority = 2;
+    }
+
     private void OnChangeCameraPriority(CameraType type)
     {
+        if (mapCamera != null)
+            mapCamera.Priority = -1;
+
         for(int i = 0; i < allGameCameras.Length; ++i)
         {
             allGameCameras[i].Priority = 0;

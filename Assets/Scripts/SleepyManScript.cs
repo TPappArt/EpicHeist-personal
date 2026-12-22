@@ -20,6 +20,12 @@ public class SleepyManScript : MonoBehaviour
     private float distToCurrentPoint;
     private bool pathPointsRequested;
 
+    /// <summary>Set for guards in buildings. Others use the level's own path.</summary>
+    [HideInInspector] public Vector3[] OwnPath;
+
+    /// <summary>The points this guard walks between, once it has started.</summary>
+    public Vector3[] Path { get { return allPoints; } }
+
     private void Awake()
     {
         animator = GetComponent<Animator>();
@@ -34,7 +40,7 @@ public class SleepyManScript : MonoBehaviour
 
         playerToFollow = GameManager.Instance.PlayerScript.transform;
 
-        allPoints = GameManager.Instance.RequestAllPathPoints();
+        allPoints = OwnPath != null && OwnPath.Length > 0 ? OwnPath : GameManager.Instance.RequestAllPathPoints();
 
         lastPos = transform.position;
         distToCurrentPoint = Vector3.Distance(lastPos, allPoints[currentPointIndex]);
@@ -57,6 +63,10 @@ public class SleepyManScript : MonoBehaviour
             lookPos = playerToFollow.position - transform.position;
 
         lookPos.y = 0;
+
+        if (lookPos == Vector3.zero)
+            return;
+
         rotation = Quaternion.LookRotation(lookPos);
         transform.rotation = Quaternion.Slerp(transform.rotation, rotation, Time.deltaTime * 6f);
     }
