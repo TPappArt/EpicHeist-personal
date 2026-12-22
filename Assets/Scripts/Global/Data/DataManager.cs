@@ -61,6 +61,14 @@ public class DataManager : MonoBehaviour
         public int[] CharacterLockedPants = new int[5];
         public int[] CharacterLockedShoes = new int[5];
         public int CurrentOutfitToUnlock = 0;
+        //Places on the map
+        public int HasLocations = 0; // 1 once the fields below are in use
+        public int CurrentJob = 0;
+        public int[] JobWins = new int[0]; // Times each level was won
+        public int[] LocationTake = new int[0]; // Money taken from each place
+        //The prisoner
+        public int CrewFreed = 0;
+        public int CrewSkills = 0; // One bit for each Crew.Skill
     }
 
     public GlobalData CurrentGlobalData;
@@ -88,7 +96,8 @@ public class DataManager : MonoBehaviour
 
         LoadGlobalData();
         MakeRoomForFoundClothes();
-        ApplyPreviewLevel();
+        LocationProgress.Prepare(CurrentGlobalData);
+        ApplyPreview();
 
         CurrentGlobalData.CharacterLockedHats[0] = 1;
         CurrentGlobalData.CharacterLockedGlasses[0] = 1;
@@ -108,27 +117,65 @@ public class DataManager : MonoBehaviour
     }
 
     /// <summary>
-    /// True when the page was opened with ?level=12 to look at one level.
+    /// True when the page was opened with ?level=12 to look at one level, or with ?hideout=3
+    /// to look at the hideout with three places finished.
     /// Nothing is saved in that case, so a player's real progress is safe.
     /// </summary>
     public bool IsPreview { get; private set; }
+    public bool IsHideoutPreview { get; private set; }
 
-    private void ApplyPreviewLevel()
+    private static bool TryReadAddress(string key, out int number)
     {
         System.Text.RegularExpressions.Match match =
-            System.Text.RegularExpressions.Regex.Match(Application.absoluteURL, @"[?&]level=(\d{1,2})(&|#|$)");
+            System.Text.RegularExpressions.Regex.Match(Application.absoluteURL, "[?&]" + key + @"=(\d{1,2})(&|#|$)");
 
-        if (!match.Success)
+        number = match.Success ? int.Parse(match.Groups[1].Value) : 0;
+        return match.Success;
+    }
+
+    private void ApplyPreview()
+    {
+        int level, placesDone;
+        bool previewLevel = TryReadAddress("level", out level);
+        IsHideoutPreview = TryReadAddress("hideout", out placesDone);
+
+        if (!previewLevel && !IsHideoutPreview)
             return;
 
-        int level = Mathf.Clamp(int.Parse(match.Groups[1].Value), 1, LevelCatalog.TotalLevels);
-
         IsPreview = true;
-        CurrentGlobalData.LevelIndex = level - 1;
-        CurrentGlobalData.LevelVisualIndex = level - 1;
-        CurrentGlobalData.PlayedGameplayTutorial = level > 1 ? 1 : 0;
+        level = Mathf.Clamp(level, 1, LevelCatalog.TotalLevels);
+
+        CurrentGlobalData = new GlobalData();
+        MakeRoomForFoundClothes();
+        LocationProgress.Prepare(CurrentGlobalData);
+
+        CurrentGlobalData.CurrentJob = level - 1;
+        CurrentGlobalData.PlayedGameplayTutorial = level > 1 || IsHideoutPreview ? 1 : 0;
         CurrentGlobalData.PlayedMainMenuTutorial = 1;
         CurrentGlobalData.FirstTimePlayed = 1;
+
+        for (int i = 0; i < Mathf.Min(placesDone, LocationCatalog.All.Length); ++i)
+        {
+            CurrentGlobalData.LocationTake[i] = LocationCatalog.All[i].Target;
+
+            foreach (int job in LocationCatalog.All[i].Jobs)
+                CurrentGlobalData.JobWins[job] = 1;
+        }
+
+        if (IsHideoutPreview)
+        {
+            CurrentGlobalData.Currency = 1500;
+            CurrentGlobalData.CrewFreed = CurrentGlobalData.JobWins[LevelCatalog.Prison];
+        }
+
+        // &crew=all brings the prisoner along with everything he can learn.
+        if (Application.absoluteURL.Contains("crew=all"))
+        {
+            CurrentGlobalData.CrewFreed = 1;
+
+            foreach (Crew.Upgrade upgrade in Crew.Upgrades)
+                CurrentGlobalData.CrewSkills |= 1 << (int)upgrade.Skill;
+        }
 
         // ?level=12&clothes=all also fills the wardrobe.
         if (Application.absoluteURL.Contains("clothes=all"))
@@ -157,9 +204,50 @@ public class DataManager : MonoBehaviour
         JsonUtility.FromJsonOverwrite(jsonData, CurrentGlobalData);
     }
 
+    private static string SavegamePath()
+    {
+#if UNITY_WEBGL && !UNITY_EDITOR
+        // Unity names persistentDataPath after the address of the build, and that address changes
+        // with every update. A folder of our own keeps the progress.
+        if (!Directory.Exists(WebSaveFolder))
+        {
+            string older = NewestWebSave();
+            Directory.CreateDirectory(WebSaveFolder);
+
+            if (older != null)
+                File.Copy(older, WebSaveFolder + "/" + SavegameFileName);
+        }
+
+        return WebSaveFolder + "/" + SavegameFileName;
+#else
+        return Application.persistentDataPath + "/" + SavegameFileName;
+#endif
+    }
+
+#if UNITY_WEBGL && !UNITY_EDITOR
+    private const string WebSaveRoot = "/idbfs";
+    private const string WebSaveFolder = WebSaveRoot + "/EpicHeist";
+
+    /// <summary>The last save made by a version from before the fixed folder.</summary>
+    private static string NewestWebSave()
+    {
+        string newest = null;
+
+        foreach (string folder in Directory.GetDirectories(WebSaveRoot))
+        {
+            string path = folder + "/" + SavegameFileName;
+
+            if (File.Exists(path) && (newest == null || File.GetLastWriteTimeUtc(path) > File.GetLastWriteTimeUtc(newest)))
+                newest = path;
+        }
+
+        return newest;
+    }
+#endif
+
     private void WriteToFile(string json)
     {
-        string path = Application.persistentDataPath + "/" + SavegameFileName;
+        string path = SavegamePath();
         FileStream fileStream = new FileStream(path, FileMode.Create);
 
         using (StreamWriter writer = new StreamWriter(fileStream))
@@ -172,7 +260,7 @@ public class DataManager : MonoBehaviour
 
     private string ReadFromFile()
     {
-        string path = Application.persistentDataPath + "/" + SavegameFileName;
+        string path = SavegamePath();
         if (File.Exists(path))
         {
             using (StreamReader reader = new StreamReader(path))
@@ -194,7 +282,7 @@ public class DataManager : MonoBehaviour
         DeletingData = true;
 
         //DELETE GLOBAL DATA
-        File.Delete(Application.persistentDataPath + "/" + SavegameFileName);
+        File.Delete(SavegamePath());
         FlushSaveToBrowserStorage();
 
 #if UNITY_EDITOR
@@ -369,18 +457,12 @@ public class DataManager : MonoBehaviour
     {
         ++CurrentGlobalData.LevelVisualIndex;
         ++CurrentGlobalData.LevelIndex;
+        ++CurrentGlobalData.JobWins[CurrentGlobalData.CurrentJob];
     }
 
     public int ReturnCurrentLevelIndex()
     {
-        if(CurrentGlobalData.LevelIndex >= LevelCatalog.TotalLevels)
-        {
-            return UnityEngine.Random.Range(3, LevelCatalog.TotalLevels);
-        }
-        else
-        {
-            return CurrentGlobalData.LevelIndex;
-        }
+        return CurrentGlobalData.CurrentJob;
     }
 
     public int ReturnCurrentLevelVisualIndex()

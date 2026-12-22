@@ -26,6 +26,15 @@ public class ValuableObject : MonoBehaviour
     private float rBodyVelocity;
     private int vanUpLevel;
 
+    /// <summary>For loot made in code. Call it while the object is still switched off.</summary>
+    public void Setup(int itemIndex, ValuableType type, Size size, int worth)
+    {
+        ItemIndex = itemIndex;
+        Type = type;
+        draggableSize = size;
+        relativeWorth = worth;
+    }
+
     private void Awake()
     {
         boxCollider = GetComponent<BoxCollider>();

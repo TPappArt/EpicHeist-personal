@@ -36,6 +36,19 @@ public class PlayerController : MonoBehaviour
 
     private Vector3 initialPos;
 
+    private const float climbTime = 0.9f;
+    private Coroutine climbingCo;
+
+    /// <summary>Where the player is trying to walk, or zero when standing still.</summary>
+    public Vector3 WalkDirection
+    {
+        get
+        {
+            bool isSteering = Input.GetKey(KeyCode.Mouse0) || IsKeyboardMoveHeld();
+            return isSteering && !noInput ? joystickDirection.normalized : Vector3.zero;
+        }
+    }
+
     private void Awake()
     {
         MoveSpeedMulti = 1f;
@@ -65,6 +78,9 @@ public class PlayerController : MonoBehaviour
 
     private void Update()
     {
+        if (climbingCo != null)
+            return;
+
         playerAnimator.SetBool("IsWalking", IsWalking() && !noInput);
         playerAnimator.speed = IsWalking() ? (walkSpeed * MoveSpeedMulti) / 2f : 1f;
 
@@ -97,7 +113,7 @@ public class PlayerController : MonoBehaviour
     {
         rBodyVelocity = playerRB.velocity.magnitude;
 
-        if (noInput)
+        if (noInput || climbingCo != null)
             return;
 
         PlayerRotation();
@@ -272,16 +288,29 @@ public class PlayerController : MonoBehaviour
     {
         IsCarrying = true;
 
-        playerHookJoint.connectedBody = engagedItem.GetComponent<Rigidbody>();
-        playerHookJoint.xMotion = ConfigurableJointMotion.Locked;
-        playerHookJoint.yMotion = ConfigurableJointMotion.Locked;
-        playerHookJoint.zMotion = ConfigurableJointMotion.Locked;
+        HookItem();
 
         //engagedItemRigidbody = engagedItem.GetComponent<Rigidbody>();
 
         playerAnimator.SetBool("IsDragging", true);
 
         carryState = 2;
+    }
+
+    private void HookItem()
+    {
+        playerHookJoint.connectedBody = engagedItem.GetComponent<Rigidbody>();
+        playerHookJoint.xMotion = ConfigurableJointMotion.Locked;
+        playerHookJoint.yMotion = ConfigurableJointMotion.Locked;
+        playerHookJoint.zMotion = ConfigurableJointMotion.Locked;
+    }
+
+    private void UnhookItem()
+    {
+        playerHookJoint.connectedBody = null;
+        playerHookJoint.xMotion = ConfigurableJointMotion.Free;
+        playerHookJoint.yMotion = ConfigurableJointMotion.Free;
+        playerHookJoint.zMotion = ConfigurableJointMotion.Free;
     }
 
     #endregion
@@ -294,10 +323,7 @@ public class PlayerController : MonoBehaviour
         playerCarryCollider.enabled = false;
         engagedItem.Disengage();
 
-        playerHookJoint.connectedBody = null;
-        playerHookJoint.xMotion = ConfigurableJointMotion.Free;
-        playerHookJoint.yMotion = ConfigurableJointMotion.Free;
-        playerHookJoint.zMotion = ConfigurableJointMotion.Free;
+        UnhookItem();
 
         playerAnimator.SetBool("IsCarrying", false);
         playerAnimator.SetBool("IsDragging", false);
@@ -344,6 +370,97 @@ public class PlayerController : MonoBehaviour
     //{
     //    GameManager.Instance.UpdateLootedItems(itemEngagedIndex);
     //}
+
+    #region Stairs
+
+    /// <summary>Walks from one end of the stairs to the other, together with the item in hand.</summary>
+    public void Climb(Vector3 from, Vector3 to)
+    {
+        if (climbingCo == null && !noInput)
+            climbingCo = StartCoroutine(ClimbCo(from, to));
+    }
+
+    private IEnumerator ClimbCo(Vector3 from, Vector3 to)
+    {
+        Vector3 start = transform.position;
+        Vector3 direction = to - from;
+        direction.y = 0f;
+        direction.Normalize();
+
+        Rigidbody item = engagedItem != null ? engagedItem.GetComponent<Rigidbody>() : null;
+        bool isDragging = carryState == 2;
+        Vector3 itemOffset = direction * 0.4f + Vector3.up * 0.9f;
+        Vector3 itemStart = item != null ? item.position : Vector3.zero;
+
+        if (isDragging)
+        {
+            // A dragged item goes ahead, at the distance it already had.
+            Vector3 toItem = itemStart - start;
+            float height = toItem.y;
+            toItem.y = 0f;
+            itemOffset = direction * toItem.magnitude + Vector3.up * height;
+
+            UnhookItem();
+            item.isKinematic = true;
+        }
+
+        playerRB.velocity = Vector3.zero;
+        playerRB.isKinematic = true;
+        lookDirection = direction;
+        transform.forward = direction;
+        playerAnimator.SetBool("IsWalking", true);
+        playerAnimator.speed = 1.6f;
+
+        // The first bit lines the player up with the stairs.
+        const float lineUp = 0.15f;
+
+        for (float time = 0f; time < climbTime; time += Time.deltaTime)
+        {
+            float progress = time / climbTime;
+            Vector3 position = progress < lineUp
+                ? Vector3.Lerp(start, from, progress / lineUp)
+                : Vector3.Lerp(from, to, (progress - lineUp) / (1f - lineUp));
+
+            transform.position = position;
+
+            if (item != null)
+                item.transform.position = Vector3.Lerp(itemStart, position + itemOffset, progress / lineUp);
+
+            yield return null;
+        }
+
+        transform.position = to;
+
+        if (item != null)
+            item.transform.position = to + itemOffset;
+
+        Physics.SyncTransforms();
+        playerRB.isKinematic = false;
+
+        if (isDragging)
+        {
+            item.isKinematic = false;
+            HookItem();
+        }
+
+        playerAnimator.speed = 1f;
+        climbingCo = null;
+    }
+
+    private void StopClimbing()
+    {
+        if (climbingCo == null)
+            return;
+
+        StopCoroutine(climbingCo);
+        climbingCo = null;
+        playerRB.isKinematic = false;
+
+        if (carryState == 2)
+            engagedItem.GetComponent<Rigidbody>().isKinematic = false;
+    }
+
+    #endregion
 
     private static Vector3 KeyboardDirection()
     {
@@ -400,6 +517,7 @@ public class PlayerController : MonoBehaviour
 
     private void OnRevive()
     {
+        StopClimbing();
         DisengageWithItem();
 
         transform.position = initialPos;

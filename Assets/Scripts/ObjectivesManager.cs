@@ -2,6 +2,7 @@
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.UI;
 using TMPro;
 
 public class ObjectivesManager : MonoBehaviour
@@ -31,7 +32,9 @@ public class ObjectivesManager : MonoBehaviour
     private ObjectiveClass currentObjective;
     private string objectiveFinalString;
     private int countAllItemsLeft;
+    private Image shade;
     private int levelIndex;
+    private string opening = ConstantStrings.StealString;
 
     private void Awake()
     {
@@ -47,22 +50,62 @@ public class ObjectivesManager : MonoBehaviour
     public void InitObjectiveManager(int lvlIndex)
     {
         levelIndex = lvlIndex;
-        currentObjective = LevelCatalog.IsComposed(levelIndex)
-            ? FromCatalog(LevelCatalog.Get(levelIndex))
-            : allObjectives[levelIndex];
+        AddShade();
+
+        if (Building.Current != null)
+        {
+            currentObjective = FromGoals(Building.Current.Goals);
+
+            if (Building.Current.Opening != null)
+                opening = ConstantStrings.ObjectiveIconString + Building.Current.Opening + " ";
+        }
+        else if (LevelCatalog.IsComposed(levelIndex))
+        {
+            currentObjective = FromGoals(LevelCatalog.Get(levelIndex).Goals);
+        }
+        else
+        {
+            currentObjective = allObjectives[levelIndex];
+        }
     }
 
-    private static ObjectiveClass FromCatalog(LevelCatalog.Definition definition)
+    // A dark strip behind the text, so it can be read in front of light walls.
+    private void AddShade()
+    {
+        shade = new GameObject("ObjectiveShade", typeof(RectTransform)).AddComponent<Image>();
+        shade.color = new Color(0f, 0f, 0f, 0.45f);
+        shade.raycastTarget = false;
+
+        RectTransform text = objectiveText.rectTransform;
+        RectTransform rect = shade.rectTransform;
+        rect.SetParent(text.parent, false);
+        rect.SetSiblingIndex(text.GetSiblingIndex());
+        rect.anchorMin = text.anchorMin;
+        rect.anchorMax = text.anchorMax;
+        rect.pivot = text.pivot;
+        rect.anchoredPosition = text.anchoredPosition;
+    }
+
+    private void Update()
+    {
+        // The text appears and leaves with the rest of the game screen, and changes with every goal.
+        shade.enabled = objectiveText.isActiveAndEnabled;
+        Vector2 room = objectiveText.rectTransform.sizeDelta;
+        Vector2 size = objectiveText.GetPreferredValues(objectiveText.text, room.x, 200f);
+        shade.rectTransform.sizeDelta = new Vector2(Mathf.Min(size.x, room.x) + 24f, size.y + 10f);
+    }
+
+    private static ObjectiveClass FromGoals(LevelCatalog.Goal[] goals)
     {
         ObjectiveClass objective = new ObjectiveClass
         {
-            AllObjTextInOrder = new string[definition.Goals.Length],
-            ObjCountAndIndexes = new ObjCountAndIndexesClass[definition.Goals.Length]
+            AllObjTextInOrder = new string[goals.Length],
+            ObjCountAndIndexes = new ObjCountAndIndexesClass[goals.Length]
         };
 
-        for (int i = 0; i < definition.Goals.Length; ++i)
+        for (int i = 0; i < goals.Length; ++i)
         {
-            LevelCatalog.Goal goal = definition.Goals[i];
+            LevelCatalog.Goal goal = goals[i];
 
             objective.AllObjTextInOrder[i] = goal.Text;
             objective.ObjCountAndIndexes[i] = new ObjCountAndIndexesClass
@@ -79,7 +122,7 @@ public class ObjectivesManager : MonoBehaviour
     public bool UpdateObjective(int itemIndex)
     {
         objectiveFinalString = string.Empty;
-        objectiveFinalString += ConstantStrings.StealString;
+        objectiveFinalString += opening;
 
         if(itemIndex != -2)
         {

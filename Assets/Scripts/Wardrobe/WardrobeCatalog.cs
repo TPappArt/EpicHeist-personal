@@ -3,8 +3,8 @@ using UnityEngine;
 
 /// <summary>
 /// Clothes that are found in levels instead of being unlocked with the character bar.
-/// Each piece reuses one of the original meshes with new colours, so adding one is
-/// a single line here plus an icon in Resources/WardrobeIcons.
+/// A piece is either one of the original meshes in new colours, or a model of its own
+/// from Tools/Models/clothes.py. Both need an icon in Resources/WardrobeIcons.
 /// Always add new pieces to the END of their category: saves store the index.
 /// </summary>
 public static class WardrobeCatalog
@@ -15,8 +15,8 @@ public static class WardrobeCatalog
     public const int Pants = 3;
     public const int Shoes = 4;
 
-    /// <summary>Slots per category in the save file. The wardrobe screen has 12 buttons.</summary>
-    public const int MaxPerCategory = 12;
+    /// <summary>Slots per category in the save file.</summary>
+    public const int MaxPerCategory = 24;
 
     /// <summary>How many pieces of each category are part of the original game.</summary>
     private static readonly int[] originalCount = { 5, 4, 5, 5, 5 };
@@ -28,6 +28,8 @@ public static class WardrobeCatalog
         public int Category;
         /// <summary>Which original piece of the category supplies the mesh.</summary>
         public int BaseIndex;
+        /// <summary>True when the piece has a model with the same name as its icon.</summary>
+        public bool HasOwnModel;
         /// <summary>Position of this piece in its wardrobe category.</summary>
         public int Index;
         /// <summary>Material name on the original mesh, and its new colour.</summary>
@@ -72,6 +74,46 @@ public static class WardrobeCatalog
         Add(Shoes, 1, "Red Sneakers", "shoes_red_sneakers", "Black", red);
         Add(Shoes, 0, "Golden Shoes", "shoes_gold", "BlackCloth", gold);
         Add(Shoes, 3, "Green Boots", "shoes_green_boots", "BrownCloth", green);
+
+        AddModel(Hats, "Chef Hat", "hat_chef");
+        AddModel(Hats, "Pirate Hat", "hat_tricorn");
+        AddModel(Hats, "Hero Hair", "hat_hero_hair");
+        AddModel(Hats, "Space Helmet", "hat_space_helmet");
+        AddModel(Hats, "Knight Helmet", "hat_knight_helm");
+
+        AddModel(Face, "Curly Moustache", "face_curly_moustache");
+        AddModel(Face, "Eye Patch", "face_eyepatch");
+        AddModel(Face, "Hero Mask", "face_hero_mask");
+
+        AddModel(Suits, "Chef Jacket", "suit_chef");
+        AddModel(Suits, "Pirate Coat", "suit_pirate_coat");
+        AddModel(Suits, "Hero Cape", "suit_hero");
+        AddModel(Suits, "Space Suit", "suit_space");
+        AddModel(Suits, "Knight Armour", "suit_knight");
+
+        AddModel(Pants, "Checked Trousers", "pants_checked");
+        AddModel(Pants, "Pirate Breeches", "pants_breeches");
+        AddModel(Pants, "Hero Tights", "pants_hero");
+        AddModel(Pants, "Space Trousers", "pants_space");
+        AddModel(Pants, "Knight Greaves", "pants_knight");
+
+        AddModel(Shoes, "Kitchen Clogs", "shoes_kitchen_clogs");
+        AddModel(Shoes, "Buckle Shoes", "shoes_buckle");
+        AddModel(Shoes, "Hero Boots", "shoes_hero");
+        AddModel(Shoes, "Moon Boots", "shoes_moon_boots");
+        AddModel(Shoes, "Knight Boots", "shoes_knight");
+    }
+
+    private static void AddModel(int category, string name, string icon)
+    {
+        All.Add(new Piece
+        {
+            Name = name,
+            Icon = icon,
+            Category = category,
+            HasOwnModel = true,
+            Index = originalCount[category] + InCategory(category).Count
+        });
     }
 
     private static void Add(int category, int baseIndex, string name, string icon, string material, Color color,
@@ -115,23 +157,50 @@ public static class WardrobeCatalog
     }
 
     /// <summary>
-    /// The piece hidden in a level. Levels 2 to 15 each hide their own; the rest turn up
-    /// in any level whose own piece was already found. Null when there is nothing left.
+    /// The pieces hidden in a level: its own one, or one that was missed earlier, and the
+    /// next piece of the outfit that belongs to the place. Empty when all were found.
     /// </summary>
-    public static Piece PieceForLevel(int levelIndex)
+    public static List<Piece> PiecesForLevel(int levelIndex)
     {
+        List<Piece> pieces = new List<Piece>();
         int own = OwnPiece(levelIndex);
 
         if (own >= 0 && !IsFound(All[own]))
-            return All[own];
+            pieces.Add(All[own]);
+        else
+            AddFirst(pieces, All.FindAll(piece => !piece.HasOwnModel && !BelongsToLevelAhead(piece)));
 
-        for (int i = 0; i < All.Count; ++i)
+        int place = LocationCatalog.IndexOfJob(levelIndex);
+        int before = pieces.Count;
+        AddFirst(pieces, OutfitOf(place));
+
+        // Outfits from other open places turn up once the outfit of this one is complete.
+        for (int i = 0; i < LocationCatalog.All.Length && pieces.Count == before; ++i)
         {
-            if (!IsFound(All[i]) && !BelongsToLevelAhead(i))
-                return All[i];
+            if (LocationProgress.IsOpen(i))
+                AddFirst(pieces, OutfitOf(i));
         }
 
-        return null;
+        return pieces;
+    }
+
+    private static void AddFirst(List<Piece> pieces, List<Piece> candidates)
+    {
+        Piece piece = candidates.Find(candidate => !IsFound(candidate));
+
+        if (piece != null)
+            pieces.Add(piece);
+    }
+
+    /// <summary>The outfit of a place, in the order in which its pieces turn up.</summary>
+    public static List<Piece> OutfitOf(int location)
+    {
+        List<Piece> outfit = new List<Piece>();
+
+        foreach (string icon in LocationCatalog.All[location].Clothes)
+            outfit.Add(All.Find(piece => piece.Icon == icon));
+
+        return outfit;
     }
 
     // One piece per level, mixing the categories so finds feel different from each other.
@@ -151,9 +220,9 @@ public static class WardrobeCatalog
         return All.FindIndex(piece => piece.Icon == levelIcons[levelIndex]);
     }
 
-    private static bool BelongsToLevelAhead(int pieceIndex)
+    private static bool BelongsToLevelAhead(Piece piece)
     {
-        int level = System.Array.IndexOf(levelIcons, All[pieceIndex].Icon);
-        return level >= 0 && level >= DataManager.Instance.CurrentGlobalData.LevelIndex;
+        int level = System.Array.IndexOf(levelIcons, piece.Icon);
+        return level >= 0 && DataManager.Instance.CurrentGlobalData.JobWins[level] == 0;
     }
 }

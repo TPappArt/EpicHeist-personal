@@ -16,7 +16,8 @@ public class ConstantStrings
 
     public const string LevelPathString = "Levels/Level_0";
 
-    public const string StealString = "<sprite=8>Steal ";
+    public const string ObjectiveIconString = "<sprite=8>";
+    public const string StealString = ObjectiveIconString + "Steal ";
     public const string AndStringWithSpaces = " and ";
     public const string CommaStringWithSpaces = " , ";
 

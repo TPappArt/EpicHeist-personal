@@ -29,7 +29,10 @@ public static class StoryCatalog
         new Card("A Girl's Best Friend", "The accountant's files lead to a jeweller who works for Sal. Empty the cases, then ring up the cash register. All of it."),
         new Card("Cold Case", "Sal's chef hides the house keys in the fridge. Which part of the fridge? Vinnie forgot. Bring the whole fridge."),
         new Card("Tea for Two", "The alarm code is written under an antique teapot. Dave also called. He wants one more lava lamp. He always does."),
-        new Card("Grandma's Painting", "This is it, Sal's own house. Take both safes and bring Grandma home. Vinnie is driving. Vinnie is very sorry.")
+        new Card("The Wrong Grandma", "Sal's town house, two safes and one painting. The note on the back says: nice try, the real one is in my castle."),
+        new Card("Making a Withdrawal", "Vinnie opened a savings account to look around. The bank closed it. The big door needs somebody who is good with locks."),
+        new Card("Fingers", "Fingers Finnegan can open any lock except his own. The key is in the warden's office. Walk him to the van."),
+        new Card("Grandma's Painting", "Three floors, tired guards, one Grandma. She hangs upstairs. Take the crown too, Vinnie always wanted one.")
     };
 
     /// <summary>Shown when the story is over and the levels repeat.</summary>
@@ -38,17 +41,20 @@ public static class StoryCatalog
 
     private static int lastShown = -1;
 
-    /// <summary>Returns the card for a level, or null if it was already shown for this visit.</summary>
-    public static Card Next(int visualLevel)
+    /// <summary>
+    /// Returns the card for a level that was not won before, or null if it was already shown
+    /// for this visit. The encore comes once after the last job is done.
+    /// </summary>
+    public static Card Next(int level)
     {
-        if (visualLevel == lastShown)
+        int[] wins = DataManager.Instance.CurrentGlobalData.JobWins;
+        bool isEncore = wins[level] > 0 && wins[LevelCatalog.Castle] > 0;
+        int number = isEncore ? cards.Length : level;
+
+        if (number == lastShown || (wins[level] > 0 && !isEncore) || lastShown == cards.Length)
             return null;
 
-        lastShown = visualLevel;
-
-        if (visualLevel < cards.Length)
-            return cards[visualLevel];
-
-        return visualLevel == cards.Length ? encore : null;
+        lastShown = number;
+        return isEncore ? encore : cards[level];
     }
 }

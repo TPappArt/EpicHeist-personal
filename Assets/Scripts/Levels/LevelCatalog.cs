@@ -1,6 +1,7 @@
 /// <summary>
-/// Levels 10 and up. The first nine levels are prefabs; these are put together from the
-/// rooms of those prefabs by LevelComposer, so a new level is one more entry in Extra.
+/// Levels 1 to 9 are prefabs. Levels 10 to 15 are put together from the rooms of those
+/// prefabs by LevelComposer, from the entries in Extra. Levels 16 and up are buildings of
+/// their own, laid out in Tools/Models/buildings.py and built by Building.
 ///
 /// Rooms seen from the van (the hall is the first room you enter):
 ///
@@ -11,6 +12,15 @@
 public static class LevelCatalog
 {
     public const int PrefabLevels = 9;
+    public const int LastRegularLevel = 14;
+
+    // Level indexes of the buildings.
+    public const int Bank = 15;
+    public const int Prison = 16;
+    public const int Castle = 17;
+
+    /// <summary>File names in Resources/Buildings, starting with the level after LastRegularLevel.</summary>
+    private static readonly string[] buildings = { "Bank", "Prison", "Castle" };
 
     public class Goal
     {
@@ -107,11 +117,21 @@ public static class LevelCatalog
         }
     };
 
-    public static int TotalLevels { get { return PrefabLevels + Extra.Length; } }
+    public static int TotalLevels { get { return PrefabLevels + Extra.Length + buildings.Length; } }
 
     public static bool IsComposed(int levelIndex)
     {
-        return levelIndex >= PrefabLevels;
+        return levelIndex >= PrefabLevels && levelIndex <= LastRegularLevel;
+    }
+
+    public static bool IsBuilding(int levelIndex)
+    {
+        return levelIndex > LastRegularLevel;
+    }
+
+    public static string BuildingName(int levelIndex)
+    {
+        return buildings[levelIndex - LastRegularLevel - 1];
     }
 
     public static Definition Get(int levelIndex)

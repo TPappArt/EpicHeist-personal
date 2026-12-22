@@ -79,7 +79,7 @@ public class IntroLevelManager : MonoBehaviour
 
     private IEnumerator Start()
     {
-        levelIndex = DataManager.Instance.CurrentGlobalData.LevelVisualIndex;
+        levelIndex = DataManager.Instance.ReturnCurrentLevelIndex();
         yield return new WaitForSeconds(0.2f);
 
         if (!ShowStory())
@@ -90,6 +90,9 @@ public class IntroLevelManager : MonoBehaviour
 
     private void OnStartIntro()
     {
+        if (DataManager.Instance.CurrentGlobalData.JobWins[levelIndex] > 0)
+            return;
+
         if (levelIndex == 3)
         {
             allIntros[1].SetActive(true);
