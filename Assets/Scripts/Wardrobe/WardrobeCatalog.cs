@@ -101,15 +101,12 @@ public static class WardrobeCatalog
 
     public static Sprite LoadIcon(Piece piece)
     {
-        Texture2D texture = Resources.Load<Texture2D>("WardrobeIcons/" + piece.Icon);
+        Sprite icon = Resources.Load<Sprite>("WardrobeIcons/" + piece.Icon);
 
-        if (texture == null)
-        {
+        if (icon == null)
             Debug.LogWarning("Missing wardrobe icon: " + piece.Icon);
-            return null;
-        }
 
-        return Sprite.Create(texture, new Rect(0, 0, texture.width, texture.height), new Vector2(0.5f, 0.5f), texture.width);
+        return icon;
     }
 
     public static bool IsFound(Piece piece)

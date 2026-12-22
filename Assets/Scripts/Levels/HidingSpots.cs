@@ -68,26 +68,32 @@ public static class HidingSpots
         return found;
     }
 
-    /// <summary>Logs any loot the player cannot walk up to. Used when previewing a level.</summary>
-    public static void LogUnreachableLoot(GameObject[] lootObjects)
+    /// <summary>
+    /// Logs every item of loot with its walking gap, so a goal that is missing or out of
+    /// reach shows up in the browser console. Used when previewing a level.
+    /// </summary>
+    public static void LogLoot()
     {
         List<Vector3> reachable = Reachable();
-        int unreachable = 0;
+        List<string> lines = new List<string>();
 
-        foreach (GameObject loot in lootObjects)
+        foreach (ValuableObject loot in Object.FindObjectsOfType<ValuableObject>())
         {
-            Bounds bounds = loot.GetComponent<Collider>().bounds;
-            bounds.Expand(new Vector3(1.4f, 10f, 1.4f));
+            Collider collider = loot.GetComponent<Collider>();
+            float gap = float.MaxValue;
 
-            if (!reachable.Exists(position => bounds.Contains(position)))
+            foreach (Vector3 position in reachable)
             {
-                Debug.LogWarning("Cannot reach: " + loot.name + " at " + loot.transform.position);
-                ++unreachable;
+                Vector3 offset = collider.bounds.ClosestPoint(position) - position;
+                offset.y = 0f;
+                gap = Mathf.Min(gap, offset.magnitude);
             }
+
+            lines.Add(loot.ItemIndex + " " + loot.name + " " + gap.ToString("0.00"));
         }
 
-        Debug.Log("Level check: " + lootObjects.Length + " pieces of loot, " + unreachable +
-            " out of reach, " + reachable.Count + " floor spots");
+        Debug.Log("Level check: " + reachable.Count + " floor spots; loot (id name gap): " +
+            string.Join(", ", lines.ToArray()));
     }
 
     private static Vector3 ToWorld(Vector2Int cell)

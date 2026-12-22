@@ -168,6 +168,10 @@ public class GameManager : MonoBehaviour
 
         if (piece != null && HidingSpots.TryFind(levelIndex, out spot))
         {
+            // ?level=12&clothes=door puts them just inside the front door, to try picking them up.
+            if (DataManager.Instance.IsPreview && Application.absoluteURL.Contains("clothes=door"))
+                spot = HidingSpots.Reachable()[0];
+
             ClothesFind.Create(piece, spot);
 
             if (DataManager.Instance.IsPreview)
@@ -175,7 +179,7 @@ public class GameManager : MonoBehaviour
         }
 
         if (DataManager.Instance.IsPreview)
-            HidingSpots.LogUnreachableLoot(GameObject.FindGameObjectsWithTag(ConstantStrings.ItemEngageableTag));
+            HidingSpots.LogLoot();
     }
 
     /// <summary>Shows a short message in the middle of the screen for a few seconds.</summary>
