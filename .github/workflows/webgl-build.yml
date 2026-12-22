@@ -62,6 +62,7 @@ jobs:
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
           publish_dir: Builds/WebGL/EpicHeist
-          publish_branch: gh-pages
+          # Only main goes live. Other branches land on webgl-preview for testing.
+          publish_branch: ${{ github.ref_name == 'main' && 'gh-pages' || 'webgl-preview' }}
           force_orphan: true
           commit_message: "WebGL build ${{ github.sha }}"

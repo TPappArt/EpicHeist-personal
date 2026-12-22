@@ -127,6 +127,14 @@ public class ShopUiPanel : MonoBehaviour
 
         itemSpritesFromAtlas = itemSpritesFromAtlas.OrderBy(sprite => sprite.name).ToArray();
 
+        // Clothes found in levels come after the original ones.
+        if (shopSelectedIndex == 0)
+        {
+            itemSpritesFromAtlas = itemSpritesFromAtlas
+                .Concat(WardrobeCatalog.InCategory(categoryIndex).Select(piece => WardrobeCatalog.LoadIcon(piece)))
+                .ToArray();
+        }
+
         for (int i = 0; i < itemImages.Length; ++i)
         {
             if (i > itemSpritesFromAtlas.Length - 1)

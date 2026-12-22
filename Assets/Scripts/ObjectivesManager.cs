@@ -47,7 +47,33 @@ public class ObjectivesManager : MonoBehaviour
     public void InitObjectiveManager(int lvlIndex)
     {
         levelIndex = lvlIndex;
-        currentObjective = allObjectives[levelIndex];
+        currentObjective = LevelCatalog.IsComposed(levelIndex)
+            ? FromCatalog(LevelCatalog.Get(levelIndex))
+            : allObjectives[levelIndex];
+    }
+
+    private static ObjectiveClass FromCatalog(LevelCatalog.Definition definition)
+    {
+        ObjectiveClass objective = new ObjectiveClass
+        {
+            AllObjTextInOrder = new string[definition.Goals.Length],
+            ObjCountAndIndexes = new ObjCountAndIndexesClass[definition.Goals.Length]
+        };
+
+        for (int i = 0; i < definition.Goals.Length; ++i)
+        {
+            LevelCatalog.Goal goal = definition.Goals[i];
+
+            objective.AllObjTextInOrder[i] = goal.Text;
+            objective.ObjCountAndIndexes[i] = new ObjCountAndIndexesClass
+            {
+                NotCountableInVan = goal.Pocket,
+                ObjCount = goal.Count,
+                AllObjIndexes = goal.Items
+            };
+        }
+
+        return objective;
     }
 
     public bool UpdateObjective(int itemIndex)

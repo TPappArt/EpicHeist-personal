@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Collections.Generic;
 using UnityEngine;
 using Random = UnityEngine.Random;
 
@@ -12,6 +13,45 @@ public class PlayerItemsManager : MonoBehaviour
     }
 
     [SerializeField] private HumanClothesClass[] allClothes;
+
+    private void Awake()
+    {
+        for (int i = 0; i < allClothes.Length; ++i)
+            AddFoundClothes(i);
+    }
+
+    // Adds the clothes found in levels: copies of the original meshes in new colours.
+    private void AddFoundClothes(int category)
+    {
+        List<GameObject> clothes = new List<GameObject>(allClothes[category].allClothesObj);
+
+        foreach (WardrobeCatalog.Piece piece in WardrobeCatalog.InCategory(category))
+        {
+            GameObject original = clothes[piece.BaseIndex];
+            GameObject copy = Instantiate(original, original.transform.parent);
+            copy.name = piece.Icon;
+            copy.SetActive(false);
+
+            Renderer copyRenderer = copy.GetComponent<Renderer>();
+            Material[] materials = copyRenderer.sharedMaterials;
+
+            for (int i = 0; i < materials.Length; ++i)
+            {
+                Color color;
+
+                if (piece.Colors.TryGetValue(materials[i].name, out color))
+                {
+                    materials[i] = new Material(materials[i]);
+                    materials[i].SetColor("_BaseColor", color);
+                }
+            }
+
+            copyRenderer.sharedMaterials = materials;
+            clothes.Add(copy);
+        }
+
+        allClothes[category].allClothesObj = clothes.ToArray();
+    }
 
     private void Start()
     {

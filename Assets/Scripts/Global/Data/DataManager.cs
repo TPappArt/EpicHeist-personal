@@ -10,7 +10,6 @@ public class DataManager : MonoBehaviour
 
     private const int maxValue = 99999999;
     private const int maxLevelValue = 999;
-    private const int maxLevelCount = 9;
 
     public static DataManager Instance { get; private set; }
 
@@ -88,6 +87,8 @@ public class DataManager : MonoBehaviour
         DeletingData = false;
 
         LoadGlobalData();
+        MakeRoomForFoundClothes();
+        ApplyPreviewLevel();
 
         CurrentGlobalData.CharacterLockedHats[0] = 1;
         CurrentGlobalData.CharacterLockedGlasses[0] = 1;
@@ -96,10 +97,54 @@ public class DataManager : MonoBehaviour
         CurrentGlobalData.CharacterLockedShoes[0] = 1;
     }
 
+    // Saves from before the findable clothes have shorter lists.
+    private void MakeRoomForFoundClothes()
+    {
+        Array.Resize(ref CurrentGlobalData.CharacterLockedHats, WardrobeCatalog.MaxPerCategory);
+        Array.Resize(ref CurrentGlobalData.CharacterLockedGlasses, WardrobeCatalog.MaxPerCategory);
+        Array.Resize(ref CurrentGlobalData.CharacterLockedSuits, WardrobeCatalog.MaxPerCategory);
+        Array.Resize(ref CurrentGlobalData.CharacterLockedPants, WardrobeCatalog.MaxPerCategory);
+        Array.Resize(ref CurrentGlobalData.CharacterLockedShoes, WardrobeCatalog.MaxPerCategory);
+    }
+
+    /// <summary>
+    /// True when the page was opened with ?level=12 to look at one level.
+    /// Nothing is saved in that case, so a player's real progress is safe.
+    /// </summary>
+    public bool IsPreview { get; private set; }
+
+    private void ApplyPreviewLevel()
+    {
+        System.Text.RegularExpressions.Match match =
+            System.Text.RegularExpressions.Regex.Match(Application.absoluteURL, @"[?&]level=(\d{1,2})(&|#|$)");
+
+        if (!match.Success)
+            return;
+
+        int level = Mathf.Clamp(int.Parse(match.Groups[1].Value), 1, LevelCatalog.TotalLevels);
+
+        IsPreview = true;
+        CurrentGlobalData.LevelIndex = level - 1;
+        CurrentGlobalData.LevelVisualIndex = level - 1;
+        CurrentGlobalData.PlayedGameplayTutorial = level > 1 ? 1 : 0;
+        CurrentGlobalData.PlayedMainMenuTutorial = 1;
+        CurrentGlobalData.FirstTimePlayed = 1;
+
+        // ?level=12&clothes=all also fills the wardrobe.
+        if (Application.absoluteURL.Contains("clothes=all"))
+        {
+            foreach (WardrobeCatalog.Piece piece in WardrobeCatalog.All)
+                UnlockCharacterLockedClothes(piece.Category, piece.Index);
+        }
+    }
+
     #region Save/Load/Delete Data
 
     public void SaveGlobalData()
     {
+        if (IsPreview)
+            return;
+
         string jsonData = JsonUtility.ToJson(CurrentGlobalData);
         string jsonEncryptedAndSerialized = DataEncrypter.Encrypt(DataEncrypter.Serialize(jsonData));
         WriteToFile(jsonEncryptedAndSerialized);
@@ -328,9 +373,9 @@ public class DataManager : MonoBehaviour
 
     public int ReturnCurrentLevelIndex()
     {
-        if(CurrentGlobalData.LevelIndex >= maxLevelCount)
+        if(CurrentGlobalData.LevelIndex >= LevelCatalog.TotalLevels)
         {
-            return UnityEngine.Random.Range(3, maxLevelCount);
+            return UnityEngine.Random.Range(3, LevelCatalog.TotalLevels);
         }
         else
         {

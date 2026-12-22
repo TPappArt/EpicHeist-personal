@@ -15,7 +15,7 @@ public class StartupSceneManager : MonoBehaviour
 #endif
         Screen.sleepTimeout = SleepTimeout.NeverSleep;
 
-        if (DataManager.Instance.CurrentGlobalData.FirstTimePlayed == 0)
+        if (DataManager.Instance.CurrentGlobalData.FirstTimePlayed == 0 || DataManager.Instance.IsPreview)
         {
             SceneManager.LoadScene("GameScene");
         } 

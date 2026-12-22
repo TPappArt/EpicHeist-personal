@@ -6,7 +6,7 @@ public class BonusTimerObj : MonoBehaviour
 {
     [SerializeField] private float bonusTimeValue = 10f;
 
-    public void OnGetTimeBonus()
+    public virtual void OnGetTimeBonus()
     {
         GameManager.Instance.OnBonusTime(bonusTimeValue);
         IntroLevelManager.Instance.OnCoffeHint();

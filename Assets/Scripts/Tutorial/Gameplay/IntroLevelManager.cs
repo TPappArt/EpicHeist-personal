@@ -1,6 +1,7 @@
 ﻿using System.Collections;
 using UnityEngine;
 using UnityEngine.UI;
+using TMPro;
 
 public class IntroLevelManager : MonoBehaviour
 {
@@ -12,6 +13,7 @@ public class IntroLevelManager : MonoBehaviour
 
     private int level3HintCount = 0;
     private int levelIndex = 0;
+    private GameObject storyCard;
 
     private void Awake()
     {
@@ -21,15 +23,68 @@ public class IntroLevelManager : MonoBehaviour
         {
             SoundManager.Instance.PlaySound(SoundManager.SoundType.ClickSound);
 
-            ToggleCanvas(false);
+            OnOk();
         });
+    }
+
+    private void Update()
+    {
+        if (storyCard != null && (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.Space)))
+            OnOk();
+    }
+
+    private void OnOk()
+    {
+        ToggleCanvas(false);
+
+        // The story card comes first, then the hint for the level if it has one.
+        if (storyCard != null)
+        {
+            Destroy(storyCard);
+            storyCard = null;
+            OnStartIntro();
+        }
+    }
+
+    private bool ShowStory()
+    {
+        StoryCatalog.Card card = StoryCatalog.Next(levelIndex);
+
+        if (card == null)
+            return false;
+
+        // The card is the hint box with its pictures taken out and the text made to fill it.
+        storyCard = Instantiate(allIntros[allIntros.Length - 1], allIntros[0].transform.parent);
+        TextMeshProUGUI text = storyCard.GetComponentInChildren<TextMeshProUGUI>(true);
+        Transform box = text.transform.parent;
+
+        for (int i = box.childCount - 1; i >= 0; --i)
+        {
+            if (box.GetChild(i) != text.transform)
+                Destroy(box.GetChild(i).gameObject);
+        }
+
+        text.rectTransform.anchoredPosition = Vector2.zero;
+        text.rectTransform.sizeDelta = new Vector2(290f, 190f);
+        text.alignment = TextAlignmentOptions.Center;
+        text.enableAutoSizing = true;
+        text.fontSizeMin = 12f;
+        text.fontSizeMax = 24f;
+        text.text = "<color=#FFD21F><size=125%>" + card.Title + "</size></color>\n" + card.Text;
+
+        storyCard.SetActive(true);
+        ToggleCanvas(true);
+        return true;
     }
 
     private IEnumerator Start()
     {
         levelIndex = DataManager.Instance.CurrentGlobalData.LevelVisualIndex;
         yield return new WaitForSeconds(0.2f);
-        OnStartIntro();
+
+        if (!ShowStory())
+            OnStartIntro();
+
         yield return null;
     }
 
