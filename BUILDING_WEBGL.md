@@ -112,8 +112,13 @@ The build is roughly tens of MB, so a "Click to play" cover that loads the ifram
 
 ## Adding levels, clothes and story
 
-- **Levels 10 and up:** `Assets/Scripts/Levels/LevelCatalog.cs`. Each one picks a building, a room from an existing level for each corner of it, hazards, colours and goals. Keep the goals that need van space at 3 or fewer.
+- **Levels 10 to 15:** `Assets/Scripts/Levels/LevelCatalog.cs`. Each one picks a building, a room from an existing level for each corner of it, hazards, colours and goals. Keep the goals that need van space at 3 or fewer.
+- **Places on the map:** `Assets/Scripts/Locations/LocationCatalog.cs`: name, jobs, how much to take before the next place opens, where the pin sits and which clothes turn up. `Tools/Models/city_map.py` draws the map itself.
+- **Buildings (levels 16 and up):** laid out in `Tools/Models/buildings.py`. Run `python3 buildings.py` there to write `Assets/Resources/Buildings`, or `python3 buildings.py /tmp/b_` to also render pictures of them.
 - **Clothes:** `Assets/Scripts/Wardrobe/WardrobeCatalog.cs`, plus a picture in `Assets/Resources/WardrobeIcons`.
+- **Models:** `Tools/Models/clothes.py` and `props.py` write `Assets/Resources/Models`; `icons.py` renders the pictures. Pictures need Blender's Python module (`pip install bpy`).
+- **Fingers' skills and prices:** `Assets/Scripts/Locations/Crew.cs`.
+- **Loot prices:** `Assets/Scripts/LootPrices.cs` for everything at once, `LootCatalog.cs` for the newer loot.
 - **Story cards:** `Assets/Scripts/Levels/StoryCatalog.cs`, one per level.
 
 To look at one level, add to the address of the game (nothing is saved in this mode):
@@ -121,6 +126,8 @@ To look at one level, add to the address of the game (nothing is saved in this m
 - `?level=12` opens level 12.
 - `?level=12&clothes=door` puts the hidden clothes just inside the front door.
 - `?level=12&clothes=all` fills the wardrobe.
+- `?level=16&crew=all` brings Fingers along with all his skills. 16 is the bank, 17 the prison, 18 the castle.
+- `?hideout=3` opens the hideout with the first three places on the map finished.
 
 The browser console then lists every item of loot with its number and how close the player can get to it. Anything above about 0.75 cannot be picked up.
 
