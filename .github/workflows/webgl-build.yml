@@ -50,6 +50,13 @@ jobs:
           buildMethod: WebGLBuilder.BuildForCI
           allowDirtyBuild: true
 
+      # Without this a returning player's browser can mix cached files of the last build
+      # with files of the new one, and the page crashes.
+      - name: Give each build its own file addresses
+        run: |
+          sudo sed -i -E 's#(/EpicHeist\.[a-z.]+)"#\1?v=${{ github.sha }}"#' Builds/WebGL/EpicHeist/index.html
+          grep -c 'v=${{ github.sha }}' Builds/WebGL/EpicHeist/index.html | grep -qx 4
+
       - uses: actions/upload-artifact@v4
         with:
           name: EpicHeist-WebGL

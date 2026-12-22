@@ -137,6 +137,9 @@ public class ShopUiPanel : MonoBehaviour
 
         for (int i = 0; i < itemImages.Length; ++i)
         {
+            // A question mark means there is something to find, so drop the slots with nothing in them.
+            itemButtons[i].gameObject.SetActive(shopSelectedIndex != 0 || i < itemSpritesFromAtlas.Length);
+
             if (i > itemSpritesFromAtlas.Length - 1)
             {
                 itemImages[i].sprite = questionMarkSprite;
