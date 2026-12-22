@@ -204,9 +204,50 @@ public class DataManager : MonoBehaviour
         JsonUtility.FromJsonOverwrite(jsonData, CurrentGlobalData);
     }
 
+    private static string SavegamePath()
+    {
+#if UNITY_WEBGL && !UNITY_EDITOR
+        // Unity names persistentDataPath after the address of the build, and that address changes
+        // with every update. A folder of our own keeps the progress.
+        if (!Directory.Exists(WebSaveFolder))
+        {
+            string older = NewestWebSave();
+            Directory.CreateDirectory(WebSaveFolder);
+
+            if (older != null)
+                File.Copy(older, WebSaveFolder + "/" + SavegameFileName);
+        }
+
+        return WebSaveFolder + "/" + SavegameFileName;
+#else
+        return Application.persistentDataPath + "/" + SavegameFileName;
+#endif
+    }
+
+#if UNITY_WEBGL && !UNITY_EDITOR
+    private const string WebSaveRoot = "/idbfs";
+    private const string WebSaveFolder = WebSaveRoot + "/EpicHeist";
+
+    /// <summary>The last save made by a version from before the fixed folder.</summary>
+    private static string NewestWebSave()
+    {
+        string newest = null;
+
+        foreach (string folder in Directory.GetDirectories(WebSaveRoot))
+        {
+            string path = folder + "/" + SavegameFileName;
+
+            if (File.Exists(path) && (newest == null || File.GetLastWriteTimeUtc(path) > File.GetLastWriteTimeUtc(newest)))
+                newest = path;
+        }
+
+        return newest;
+    }
+#endif
+
     private void WriteToFile(string json)
     {
-        string path = Application.persistentDataPath + "/" + SavegameFileName;
+        string path = SavegamePath();
         FileStream fileStream = new FileStream(path, FileMode.Create);
 
         using (StreamWriter writer = new StreamWriter(fileStream))
@@ -219,7 +260,7 @@ public class DataManager : MonoBehaviour
 
     private string ReadFromFile()
     {
-        string path = Application.persistentDataPath + "/" + SavegameFileName;
+        string path = SavegamePath();
         if (File.Exists(path))
         {
             using (StreamReader reader = new StreamReader(path))
@@ -241,7 +282,7 @@ public class DataManager : MonoBehaviour
         DeletingData = true;
 
         //DELETE GLOBAL DATA
-        File.Delete(Application.persistentDataPath + "/" + SavegameFileName);
+        File.Delete(SavegamePath());
         FlushSaveToBrowserStorage();
 
 #if UNITY_EDITOR
