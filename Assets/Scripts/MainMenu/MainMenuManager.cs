@@ -203,6 +203,7 @@ public class MainMenuManager : MonoBehaviour
         OnUpdateUpgradeCharPriceText();
 
         CheckForNewOutfit();
+        DataManager.Instance.SaveGlobalData();
     }
 
     public void OnUpgradeVan()
@@ -221,6 +222,7 @@ public class MainMenuManager : MonoBehaviour
         OnUpdateUpgradeVanPriceText();
 
         allVansScript.UpdateVan();
+        DataManager.Instance.SaveGlobalData();
     }
 
     private void OnUpdateUpgradeCharPriceText()
@@ -293,6 +295,7 @@ public class MainMenuManager : MonoBehaviour
                 obj.SetActive(true);
 
             CameraManager_Menu.Instance.OnNormalCamera();
+            DataManager.Instance.SaveGlobalData();
         }
     }
 

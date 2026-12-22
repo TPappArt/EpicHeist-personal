@@ -37,7 +37,8 @@ public class MainMenuTutorialManager : MonoBehaviour
             canvasGrp.interactable = true;
             canvasGrp.blocksRaycasts = true;
 
-            OpenPhase(0);
+            // Someone who left between the two upgrades goes on with the second one.
+            OpenPhase(DataManager.Instance.RequestCharacterProgressBar(false) > 0 ? 1 : 0);
         }
     }
 
@@ -54,6 +55,7 @@ public class MainMenuTutorialManager : MonoBehaviour
     private void OnTutorialFinished()
     {
         DataManager.Instance.CurrentGlobalData.PlayedMainMenuTutorial = 1;
+        DataManager.Instance.SaveGlobalData();
         Destroy(gameObject);
     }
 }
