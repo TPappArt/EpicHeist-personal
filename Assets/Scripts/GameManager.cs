@@ -340,6 +340,13 @@ public class GameManager : MonoBehaviour
 
         yield return new WaitForSeconds(1.65f);
 
+        // A lucky hat or a prisoner is not for sale, so there may be nothing to sell.
+        if (gameWonPopupManagerScript.AllLootedItemsIndex.Count == 0)
+        {
+            GoToMainMenu();
+            yield break;
+        }
+
         gameWonPopupManagerScript.OnInitLootedItems(true);
         itemsListPopupScript.ToggleWindow(true);
 
