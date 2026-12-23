@@ -220,6 +220,8 @@ public class Building : MonoBehaviour
 
         GameObject copy = Instantiate(original, storey);
         copy.name = original.name;
+        // The only necklace in the first nine levels is switched off there.
+        copy.SetActive(true);
         copy.transform.rotation = Quaternion.Euler(0f, heading - turned, 0f) * source.rotation;
         copy.transform.localScale = source.lossyScale;
         copy.transform.position = Vector3.zero;

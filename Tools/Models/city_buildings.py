@@ -45,6 +45,12 @@ def desk(b, x, z, ry=0, top=19):
         b.item(top, x, z, ry + 180, .62)
 
 
+def necklace(b, x, z):
+    """A necklace on its own little stand."""
+    b.block(x, z, .46, .6, .46, '#4B3A78')
+    b.item(17, x, z, 0, .61)
+
+
 # --- Birchwood Apartments -----------------------------------------------------------------
 
 def flat_2b(b):
@@ -183,7 +189,7 @@ def penthouse(b):
     b.item(29, -7.6, -.5, 90)
     b.item(18, -6.9, -7.4)
     b.loot('money_bag', -4.0, -7.4)
-    b.item(17, -4.0, -.7)
+    necklace(b, -4.0, -.7)
     b.cash(-5.8, -.8)
     for x in (-1.8, .2, 2.2):
         b.item(4, x, -7.8, 0, .15)
@@ -295,7 +301,7 @@ def jewellery_store(b):
             b.prop('glass_case', x, z)
     b.prop('glass_case', 1.6, 2.2)
     for x, z in ((-8.6, 1.4), (-7.8, -1.2), (-2.2, 1.4), (-1.4, -1.2), (1.6, 1.4)):
-        b.item(17, x, z)
+        necklace(b, x, z)
     b.block(-5.0, -2.9, 2.0, .9, .5, '#4B3A78')
     b.item(14, -5.0, -2.9, 0, .91)
     b.prop('plant', 3.4, 4.4)
@@ -319,13 +325,13 @@ def jewellery_store(b):
         b.prop('rope_stand', x, z, 90)
     b.loot('gold_stack', -9.2, -8.3)
     b.loot('vase', -4.7, -8.4)
-    b.item(17, -4.7, -4.6)
+    necklace(b, -4.7, -4.6)
     b.camera(-9.6, -8.6, 30, 80)
     b.camera(3.6, 4.6, 200, 265)
     b.guard((-9.4, .9), (-3.0, .9), (.2, .9), (.2, -2.4), (2.0, -2.4), (2.0, -6.0))
     b.escape(14)
     b.goal('diamond', 1, True, 45)
-    b.goal('necklaces', 3, True, 17)
+    b.goal('necklaces', 3, False, 17)
 
 
 # --- Downtown -----------------------------------------------------------------------------
