@@ -12,8 +12,6 @@ public static class LocationProgress
 
     /// <summary>The place opened by the last job, for the hideout to announce. -1 when there is none.</summary>
     public static int JustOpened = -1;
-    /// <summary>The side job that was just done for the first time, for Fingers to say thanks. -1 when there is none.</summary>
-    public static int JustRewarded = -1;
 
     /// <summary>Makes room in the save, and brings progress from older versions of the map along.</summary>
     public static void Prepare(DataManager.GlobalData data)
@@ -32,6 +30,16 @@ public static class LocationProgress
 
         Array.Resize(ref data.LocationTake, LocationCatalog.All.Length);
         Array.Resize(ref data.OpenPlaces, LocationCatalog.All.Length);
+        Array.Resize(ref data.JobStars, LevelCatalog.TotalLevels);
+        Array.Resize(ref data.Gear, Gear.All.Length);
+
+        // Saves from before the stars have earned the first one of every job they did.
+        for (int job = 0; job < data.JobStars.Length; ++job)
+        {
+            if (data.JobWins[job] > 0)
+                data.JobStars[job] |= Stars.Done;
+        }
+
         data.HasLocations = currentMap;
     }
 
@@ -111,6 +119,13 @@ public static class LocationProgress
         return jobs.OrderBy(job => Data.JobWins[job]).First();
     }
 
+    /// <summary>Can this job be picked? The next one can, and every one that was done before.</summary>
+    public static bool CanPick(int job)
+    {
+        int location = LocationCatalog.IndexOfJob(job);
+        return IsOpen(location) && (Data.JobWins[job] > 0 || NextJob(location) == job);
+    }
+
     /// <summary>The furthest place on the way to the castle that is open and not done yet, or the castle.</summary>
     public static int Suggested()
     {
@@ -141,8 +156,5 @@ public static class LocationProgress
 
         while (JustOpened >= 0 && !IsOpen(JustOpened))
             JustOpened = Array.FindIndex(wasOpen, JustOpened + 1, open => !open);
-
-        if (LocationCatalog.All[location].IsSideJob && Data.JobWins[job] == 1)
-            JustRewarded = location;
     }
 }

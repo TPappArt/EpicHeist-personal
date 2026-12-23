@@ -9,7 +9,7 @@ public class ClothesFind : BonusTimerObj
     private WardrobeCatalog.Piece piece;
     private Transform icon;
 
-    public static ClothesFind Create(WardrobeCatalog.Piece piece, Vector3 position)
+    public static ClothesFind Create(WardrobeCatalog.Piece piece, Vector3 position, int floor)
     {
         GameObject obj = new GameObject("ClothesFind_" + piece.Icon);
         obj.tag = ConstantStrings.BonusTimeTag;
@@ -24,6 +24,9 @@ public class ClothesFind : BonusTimerObj
         iconObj.transform.SetParent(obj.transform, false);
         iconObj.transform.localScale = Vector3.one * 0.75f;
         iconObj.AddComponent<SpriteRenderer>().sprite = WardrobeCatalog.LoadIcon(piece);
+
+        if (Building.Current != null)
+            Building.Current.AddToFloor(floor, iconObj.GetComponent<SpriteRenderer>());
 
         ClothesFind find = obj.AddComponent<ClothesFind>();
         find.piece = piece;

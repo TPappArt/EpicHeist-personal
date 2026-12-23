@@ -106,6 +106,13 @@ public class GameManager : MonoBehaviour
     private bool prisonerInVan = false;
     private bool driverUsed = false;
 
+    // The three stars at the top of the screen, see Stars.
+    private const int mostExtraNeeded = 2;
+    private Image[] starRow;
+    private int shownStars;
+    private int itemsForExtra;
+    private bool alarmWentOff = false;
+
     private bool applyingBonusTime = false;
 
     private void Awake()
@@ -143,7 +150,7 @@ public class GameManager : MonoBehaviour
         else
             vanMaxObjCapacity = 2;
 
-        slowDownTimeUpgrade = 1f + DataManager.Instance.RequestCharacterLevelUpgradeIndex() * silencePerUpgrade + Crew.ExtraSilence;
+        slowDownTimeUpgrade = 1f + DataManager.Instance.RequestCharacterLevelUpgradeIndex() * silencePerUpgrade + Crew.ExtraSilence + Gear.ExtraSilence;
 
         UpdateCurrency(0);
 
@@ -172,7 +179,12 @@ public class GameManager : MonoBehaviour
         gameObject.AddComponent<Banter>();
 
         ObjectivesManager.Instance.InitObjectiveManager(levelIndex);
+        PrepareStars();
         UpdateObjectiveAndObjCount(0, -2);
+
+        // The pictures of a comic that comes right after this job can load meanwhile.
+        if (DataManager.Instance.CurrentGlobalData.JobWins[levelIndex] == 0)
+            Comic.Prepare(StoryCatalog.ComicAfter(levelIndex));
 
         if(DataManager.Instance.CurrentGlobalData.MusicValue == 1)
             SoundManager.Instance.PlayMusic(SoundManager.MusicType.GameplayMusic);
@@ -201,28 +213,70 @@ public class GameManager : MonoBehaviour
         if (levelIndex == 0)
             return;
 
-        List<WardrobeCatalog.Piece> pieces = WardrobeCatalog.PiecesForLevel(levelIndex);
+        int floors = Building.Current != null ? Building.Current.Landings.Count + 1 : 1;
 
-        for (int i = 0; i < pieces.Count; ++i)
+        for (int floor = 0; floor < floors; ++floor)
         {
+            WardrobeCatalog.Piece piece = WardrobeCatalog.PieceFor(levelIndex, floor);
             Vector3 spot;
 
-            // Two pieces never share a spot: the numbers pick different ones.
-            if (!HidingSpots.TryFind(levelIndex + i * 4, out spot))
+            if (piece == null || !HidingSpots.TryFind(levelIndex, floor, out spot))
                 continue;
 
             // ?level=12&clothes=door puts them just inside the front door, to try picking them up.
             if (DataManager.Instance.IsPreview && Application.absoluteURL.Contains("clothes=door"))
-                spot = HidingSpots.Reachable()[i * 12];
-
-            ClothesFind.Create(pieces[i], spot);
+            {
+                spot = HidingSpots.Reachable()[floor * 12];
+                ClothesFind.Create(piece, spot, 0);
+            }
+            else
+            {
+                ClothesFind.Create(piece, spot, floor);
+            }
 
             if (DataManager.Instance.IsPreview)
-                Debug.Log("Hidden here: " + pieces[i].Name + " at " + spot);
+                Debug.Log("Hidden here: " + piece.Name + " at " + spot + " on floor " + floor);
         }
 
         if (DataManager.Instance.IsPreview)
             HidingSpots.LogLoot();
+    }
+
+    private void PrepareStars()
+    {
+        int wanted = ObjectivesManager.Instance.ItemsForVan;
+        itemsForExtra = wanted + Mathf.Clamp(vanMaxObjCapacity - wanted, 1, mostExtraNeeded);
+
+        starRow = Stars.Row(gameCanvasObj.transform, new Vector2(0.5f, 1f), new Vector2(0f, -56f), 40f, 6f);
+        shownStars = CurrentStars;
+        Stars.Show(starRow, shownStars);
+    }
+
+    /// <summary>The stars the job would earn if the van left now.</summary>
+    private int CurrentStars
+    {
+        get
+        {
+            return (objectiveCompleted ? Stars.Done : 0)
+                | (currentObjCount >= itemsForExtra ? Stars.Extra : 0)
+                | (alarmWentOff ? 0 : Stars.Quiet);
+        }
+    }
+
+    private void UpdateStars()
+    {
+        if (starRow == null || shownStars == CurrentStars)
+            return;
+
+        int changed = shownStars ^ CurrentStars;
+        shownStars = CurrentStars;
+        Stars.Show(starRow, shownStars);
+
+        for (int i = 0; i < starRow.Length; ++i)
+        {
+            if ((changed & Stars.Order[i]) != 0)
+                starRow[i].transform.DOPunchScale(Vector3.one * 0.7f, 0.5f, 4);
+        }
     }
 
     /// <summary>Shows a short message in the middle of the screen for a few seconds.</summary>
@@ -434,6 +488,9 @@ public class GameManager : MonoBehaviour
             applyingBonusTime = false;
         }
 
+        alarmWentOff = true;
+        UpdateStars();
+
         MMVibrationManager.ContinuousHaptic(0.5f, 0.5f, 0.5f, HapticTypes.MediumImpact);
 
         gameplayTimer = 0;
@@ -560,6 +617,8 @@ public class GameManager : MonoBehaviour
 
         objectiveCompleted = ObjectivesManager.Instance.UpdateObjective(itemLootedIndex);
 
+        UpdateStars();
+
         if (objectiveCompleted)
         {
             OnObjectiveAccomplishedEvent.Invoke();
@@ -679,6 +738,7 @@ public class GameManager : MonoBehaviour
 
     public void OnBonusTime(float value)
     {
+        value *= Gear.Coffee;
         SoundManager.Instance.PlaySound(SoundManager.SoundType.CoffeeSound);
 
         if (CopsArrivingTimer)
@@ -735,7 +795,13 @@ public class GameManager : MonoBehaviour
             if (prisonerInVan)
                 DataManager.Instance.CurrentGlobalData.CrewFreed = 1;
 
-            LocationProgress.AddTake(levelIndex, DataManager.Instance.ReturnCurrencyData() - moneyAtStart);
+            int money = DataManager.Instance.ReturnCurrencyData() - moneyAtStart;
+            LocationProgress.AddTake(levelIndex, money);
+            Stars.Add(levelIndex, CurrentStars | Stars.Done, money);
+
+            if (DataManager.Instance.CurrentGlobalData.JobWins[levelIndex] == 1)
+                DataManager.Instance.CurrentGlobalData.PendingTalk = levelIndex + 1;
+
             DataManager.Instance.SaveGlobalData();
         }
 

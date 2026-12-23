@@ -24,20 +24,19 @@ public class MainMenuManager : MonoBehaviour
     [SerializeField] private GameObject[] allObjsToDisableOnChangeClothes;
     [Header("Upgrades")]
     [SerializeField] private TextMeshProUGUI characterLevelText;
-    [SerializeField] private int characterUpgradeBasePrice = 250;
     [SerializeField] private Button characterUpgradeButton;
     [SerializeField] private TextMeshProUGUI characterUpgradePriceText;
     [SerializeField] private CharacterProgressBar characterProgressBar;
     [SerializeField] private TextMeshProUGUI vanLevelText;
-    [SerializeField] private int vanUpgradeBasePrice = 250;
     [SerializeField] private Button vanUpgradeButton;
     [SerializeField] private TextMeshProUGUI vanUpgradePriceText;
     [SerializeField] private VanProgressBar vanProgressBar;
     [Header("Rewards")]
-    [SerializeField] private int rewardForCharLvlUp;
     [SerializeField] private TextMeshProUGUI rewardForCharLvlUpText;
-    [SerializeField] private int rewardForVanLvlUp;
     [SerializeField] private TextMeshProUGUI rewardForVanLvlUpText;
+
+    // For every fifth or sixth upgrade, when the bar is full.
+    private const int rewardForCharLvlUp = 500, rewardForVanLvlUp = 500;
 
     private float gatheredCurrencyCounter = 0;
     private float currentAnimatedCurrency = 0;
@@ -230,7 +229,7 @@ public class MainMenuManager : MonoBehaviour
     {
         int upgradeIndex = DataManager.Instance.RequestCharacterLevelUpgradeIndex() + 1;
 
-        characterUpgradeFinalPrice = (characterUpgradeBasePrice * upgradeIndex) + (upgradeIndex * 13);
+        characterUpgradeFinalPrice = 70 + 130 * upgradeIndex;
         characterUpgradePriceText.text = characterUpgradeFinalPrice.ToString();
 
         characterLevelText.text = ConstantStrings.CharacterAndVanLevelString + (DataManager.Instance.RequestCharacterLevelIndex() + 1).ToString();
@@ -242,7 +241,7 @@ public class MainMenuManager : MonoBehaviour
     {
         int upgradeIndex = DataManager.Instance.RequestVanLevelUpgradeIndex() + 1;
 
-        vanUpgradeFinalPrice = (vanUpgradeBasePrice * upgradeIndex) + (upgradeIndex * 13);
+        vanUpgradeFinalPrice = 80 + 170 * upgradeIndex;
         vanUpgradePriceText.text = vanUpgradeFinalPrice.ToString();
 
         vanLevelText.text = ConstantStrings.CharacterAndVanLevelString + (DataManager.Instance.RequestVanLevelIndex() + 1).ToString();
@@ -252,17 +251,11 @@ public class MainMenuManager : MonoBehaviour
 
     private void CheckUpgradeAvailability()
     {
-        if (DataManager.Instance.CurrentGlobalData.Currency < characterUpgradeFinalPrice)
-        {
-            characterUpgradePriceText.color = Color.red;
-            characterUpgradeButton.interactable = false;
-        }
-
-        if (DataManager.Instance.CurrentGlobalData.Currency < vanUpgradeFinalPrice)
-        {
-            vanUpgradePriceText.color = Color.red;
-            vanUpgradeButton.interactable = false;
-        }
+        int money = DataManager.Instance.ReturnCurrencyData();
+        characterUpgradeButton.interactable = money >= characterUpgradeFinalPrice;
+        characterUpgradePriceText.color = characterUpgradeButton.interactable ? Color.white : Color.red;
+        vanUpgradeButton.interactable = money >= vanUpgradeFinalPrice;
+        vanUpgradePriceText.color = vanUpgradeButton.interactable ? Color.white : Color.red;
     }
 
     private void CheckForNewOutfit()

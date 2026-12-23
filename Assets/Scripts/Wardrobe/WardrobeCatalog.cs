@@ -157,72 +157,69 @@ public static class WardrobeCatalog
     }
 
     /// <summary>
-    /// The pieces hidden in a level: its own one, or one that was missed earlier, and the
-    /// next piece of the outfit that belongs to the place. Empty when all were found.
+    /// The piece that is hidden on a floor of a level, or null when there is none or when it
+    /// is in the wardrobe already. Every floor has one piece, and it never comes back.
     /// </summary>
-    public static List<Piece> PiecesForLevel(int levelIndex)
+    public static Piece PieceFor(int levelIndex, int floor)
     {
-        List<Piece> pieces = new List<Piece>();
-        int own = OwnPiece(levelIndex);
+        string[] icons = byLevel[levelIndex];
 
-        if (own >= 0 && !IsFound(All[own]))
-            pieces.Add(All[own]);
-        else
-            AddFirst(pieces, All.FindAll(piece => !piece.HasOwnModel && !BelongsToLevelAhead(piece)));
+        if (floor >= icons.Length)
+            return null;
 
-        int place = LocationCatalog.IndexOfJob(levelIndex);
-        int before = pieces.Count;
-        AddFirst(pieces, OutfitOf(place));
-
-        // Outfits from other open places turn up once the outfit of this one is complete.
-        for (int i = 0; i < LocationCatalog.All.Length && pieces.Count == before; ++i)
-        {
-            if (LocationProgress.IsOpen(i))
-                AddFirst(pieces, OutfitOf(i));
-        }
-
-        return pieces;
+        Piece piece = All.Find(candidate => candidate.Icon == icons[floor]);
+        return IsFound(piece) ? null : piece;
     }
 
-    private static void AddFirst(List<Piece> pieces, List<Piece> candidates)
+    // What is hidden in each level, from the ground floor up. The first level has nothing, it
+    // is the tutorial. Whatever is missing here can only be bought.
+    private static readonly string[][] byLevel =
     {
-        Piece piece = candidates.Find(candidate => !IsFound(candidate));
-
-        if (piece != null)
-            pieces.Add(piece);
-    }
-
-    /// <summary>The outfit of a place, in the order in which its pieces turn up.</summary>
-    public static List<Piece> OutfitOf(int location)
-    {
-        List<Piece> outfit = new List<Piece>();
-
-        foreach (string icon in LocationCatalog.All[location].Clothes)
-            outfit.Add(All.Find(piece => piece.Icon == icon));
-
-        return outfit;
-    }
-
-    // One piece per level, mixing the categories so finds feel different from each other.
-    private static readonly string[] levelIcons =
-    {
-        null, "hat_red_beanie", "shoes_red_sneakers", "face_ruby_shades", "suit_pirate_stripes",
-        "pants_red_shorts", "hat_pink_fedora", "face_ginger_moustache", "suit_purple_vest",
-        "shoes_green_boots", "hat_captain", "pants_white_tux", "suit_white_tux",
-        "hat_midnight_cowboy", "suit_emerald_coat"
+        new string[0],
+        new[] { "hat_red_beanie" },
+        new[] { "hat_chef" },
+        new[] { "shoes_red_sneakers" },
+        new[] { "face_ruby_shades" },
+        new[] { "hat_midnight_cowboy" },
+        new[] { "shoes_buckle" },
+        new[] { "face_ginger_moustache" },
+        new[] { "face_hero_mask" },
+        new[] { "pants_space" },
+        new[] { "hat_captain" },
+        new[] { "face_eyepatch" },
+        new[] { "pants_breeches" },
+        new[] { "pants_blue_track" },
+        new[] { "suit_emerald_coat" },
+        // Bank, prison and castle
+        new[] { "shoes_gold" },
+        new[] { "suit_pirate_stripes" },
+        new[] { "pants_knight", "hat_knight_helm", "suit_knight" },
+        // Flats
+        new[] { "shoes_kitchen_clogs" },
+        new[] { "pants_checked" },
+        new[] { "face_curly_moustache", "suit_chef" },
+        // Shops
+        new[] { "pants_red_shorts" },
+        new[] { "hat_tricorn" },
+        new[] { "suit_pirate_coat" },
+        // Offices
+        new[] { "shoes_moon_boots" },
+        new[] { "suit_space", "hat_space_helmet" },
+        new[] { "suit_purple_vest", "pants_white_tux", "suit_white_tux" },
+        // Gangs
+        new[] { "shoes_hero", "pants_hero" },
+        new[] { "hat_hero_hair" },
+        new[] { "suit_hero", "hat_pink_fedora" },
+        // Power plant, museum and police station
+        new[] { "shoes_green_boots" },
+        new[] { "face_white_beard" },
+        new[] { "shoes_knight" }
     };
 
-    private static int OwnPiece(int levelIndex)
+    /// <summary>What a piece costs in the shop.</summary>
+    public static int PriceOf(Piece piece)
     {
-        if (levelIndex < 0 || levelIndex >= levelIcons.Length || levelIcons[levelIndex] == null)
-            return -1;
-
-        return All.FindIndex(piece => piece.Icon == levelIcons[levelIndex]);
-    }
-
-    private static bool BelongsToLevelAhead(Piece piece)
-    {
-        int level = System.Array.IndexOf(levelIcons, piece.Icon);
-        return level >= 0 && DataManager.Instance.CurrentGlobalData.JobWins[level] == 0;
+        int price = piece.Category == Suits ? 260 : piece.Category == Hats ? 180 : 120;
+        return piece.HasOwnModel ? price + 140 : price;
     }
 }

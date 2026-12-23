@@ -2,8 +2,9 @@
 
     python3 trailer.py shots [panel ...] [--every N] [--draft]    frames into /tmp/trailer/<panel>/
     python3 trailer.py pack                             film strips, words and loading picture into the WebGL template
+    python3 trailer.py faces                            heads for the talks in the hideout
 
-The page itself, with its layout and timing, is Assets/WebGLTemplates/EpicHeist/comic.js.
+The scenes of the story are in story_panels.py. The page itself, with its layout and timing, is Assets/WebGLTemplates/EpicHeist/comic.js.
 Positions are as in kit.py: y up, people look towards +z.
 """
 import math
@@ -646,6 +647,9 @@ def words():
 
 
 if __name__ == '__main__':
+    import story_panels
+    PANELS.update(story_panels.PANELS)
+    WORDS.update(story_panels.WORDS)
     args = sys.argv[2:]
     every = 1
     if '--draft' in args:
@@ -661,3 +665,7 @@ if __name__ == '__main__':
         words()
     elif sys.argv[1] == 'pack':
         pack()
+    elif sys.argv[1] == 'faces':
+        folder = os.path.join(kit.ROOT, 'Assets', 'Resources', 'Faces')
+        os.makedirs(folder, exist_ok=True)
+        story_panels.faces(folder)

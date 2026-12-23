@@ -13,11 +13,12 @@ public static class HidingSpots
     private static readonly Vector3 frontDoor = new Vector3(-5f, 0f, 4f);
 
     /// <summary>
-    /// Picks a spot far from the front door. The same level always gives the same spot.
+    /// Picks a spot far from the front door, or from the stairs on the upper floors. The same
+    /// level always gives the same spot.
     /// </summary>
-    public static bool TryFind(int levelIndex, out Vector3 spot)
+    public static bool TryFind(int levelIndex, int floor, out Vector3 spot)
     {
-        List<Vector3> reachable = Reachable();
+        List<Vector3> reachable = Reachable(floor == 0 ? frontDoor : Building.Current.Landings[floor - 1]);
         List<Vector3> roomy = reachable.FindAll(position => IsFree(position, 0.42f));
 
         spot = Vector3.zero;
@@ -27,7 +28,7 @@ public static class HidingSpots
 
         // Reachable() lists spots nearest first by walking distance: use the far third.
         int first = roomy.Count * 2 / 3;
-        spot = roomy[first + (levelIndex * 37) % (roomy.Count - first)];
+        spot = roomy[first + ((levelIndex + floor * 4) * 37) % (roomy.Count - first)];
         return true;
     }
 

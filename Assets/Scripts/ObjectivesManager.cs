@@ -36,6 +36,12 @@ public class ObjectivesManager : MonoBehaviour
     private int levelIndex;
     private string opening = ConstantStrings.StealString;
 
+    // Room in the text for a picture of what is wanted. The letters are not seen.
+    private const string pictureRoom = "<nobr><link=\"{0}\"><alpha=#00>MM<alpha=#FF></link> ";
+    private const float pictureSize = 40f;
+    private readonly List<Image> pictures = new List<Image>();
+    private int[] pictureItems = new int[0];
+
     private void Awake()
     {
         Instance = this;
@@ -54,14 +60,14 @@ public class ObjectivesManager : MonoBehaviour
 
         if (Building.Current != null)
         {
-            currentObjective = FromGoals(Building.Current.Goals);
+            UseGoals(Building.Current.Goals);
 
             if (Building.Current.Opening != null)
                 opening = ConstantStrings.ObjectiveIconString + Building.Current.Opening + " ";
         }
         else if (LevelCatalog.IsComposed(levelIndex))
         {
-            currentObjective = FromGoals(LevelCatalog.Get(levelIndex).Goals);
+            UseGoals(LevelCatalog.Get(levelIndex).Goals);
         }
         else
         {
@@ -93,6 +99,66 @@ public class ObjectivesManager : MonoBehaviour
         Vector2 room = objectiveText.rectTransform.sizeDelta;
         Vector2 size = objectiveText.GetPreferredValues(objectiveText.text, room.x, 200f);
         shade.rectTransform.sizeDelta = new Vector2(Mathf.Min(size.x, room.x) + 24f, size.y + 10f);
+        PlacePictures();
+    }
+
+    private void UseGoals(LevelCatalog.Goal[] goals)
+    {
+        currentObjective = FromGoals(goals);
+        pictureItems = Array.ConvertAll(goals, goal => goal.Items[0]);
+
+        foreach (int item in pictureItems)
+        {
+            Image picture = new GameObject("GoalPicture", typeof(RectTransform)).AddComponent<Image>();
+            picture.sprite = PictureOf(item);
+            picture.preserveAspect = true;
+            picture.raycastTarget = false;
+            picture.rectTransform.SetParent(objectiveText.transform, false);
+            picture.rectTransform.sizeDelta = Vector2.one * pictureSize;
+            picture.gameObject.SetActive(false);
+            pictures.Add(picture);
+        }
+
+        for (int i = 0; i < goals.Length; ++i)
+        {
+            if (pictures[i].sprite != null)
+                currentObjective.AllObjTextInOrder[i] = string.Format(pictureRoom, i) + goals[i].Text;
+        }
+    }
+
+    private static Sprite PictureOf(int item)
+    {
+        if (item == LootCatalog.Prisoner)
+            return Resources.Load<Sprite>("Faces/fingers");
+
+        return item >= 0 ? ItemsDatabaseManager.Instance.ReturnItemSpr(item) : null;
+    }
+
+    // The pictures sit where the text left room for them, and go when their goal is done.
+    private void PlacePictures()
+    {
+        if (pictures.Count == 0)
+            return;
+
+        TMP_TextInfo info = objectiveText.textInfo;
+
+        foreach (Image picture in pictures)
+            picture.gameObject.SetActive(false);
+
+        for (int i = 0; i < info.linkCount; ++i)
+        {
+            TMP_LinkInfo link = info.linkInfo[i];
+            int number;
+
+            if (link.linkTextLength == 0 || !int.TryParse(link.GetLinkID(), out number) || number >= pictures.Count)
+                continue;
+
+            TMP_CharacterInfo first = info.characterInfo[link.linkTextfirstCharacterIndex];
+            TMP_CharacterInfo last = info.characterInfo[link.linkTextfirstCharacterIndex + link.linkTextLength - 1];
+
+            pictures[number].gameObject.SetActive(objectiveText.text.Contains("<link"));
+            pictures[number].transform.localPosition = (first.bottomLeft + last.topRight) / 2f;
+        }
     }
 
     private static ObjectiveClass FromGoals(LevelCatalog.Goal[] goals)
@@ -117,6 +183,20 @@ public class ObjectivesManager : MonoBehaviour
         }
 
         return objective;
+    }
+
+    /// <summary>How many things the van has to take for the job.</summary>
+    public int ItemsForVan
+    {
+        get
+        {
+            int count = 0;
+
+            foreach (ObjCountAndIndexesClass wanted in currentObjective.ObjCountAndIndexes)
+                count += wanted.NotCountableInVan ? 0 : wanted.ObjCount;
+
+            return count;
+        }
     }
 
     /// <summary>Is this item still missing for the job?</summary>
@@ -203,7 +283,7 @@ public class ObjectivesManager : MonoBehaviour
 
             if (i < currentObjective.ObjCountAndIndexes.Length)
             {
-                objectiveFinalString += "x" + currentObjective.ObjCountAndIndexes[i].ObjCount.ToString();
+                objectiveFinalString += "x" + currentObjective.ObjCountAndIndexes[i].ObjCount.ToString() + (i < pictures.Count ? "</nobr>" : "");
             }
         }
 
