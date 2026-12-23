@@ -16,9 +16,15 @@ public class MapBoard : MonoBehaviour
     private Collider board;
 
     private GameObject screen;
-    private TextMeshProUGUI cardTitle, cardText, cardProgress;
+    private TextMeshProUGUI cardTitle, cardText, cardProgress, starTotal;
     private Button robButton;
-    private int selected;
+    private int selected, selectedJob;
+
+    // One button for every job of the chosen place, with its stars underneath.
+    private const int mostJobs = 7;
+    private const float jobStep = 53f;
+    private readonly Button[] jobButtons = new Button[mostJobs];
+    private readonly Image[][] jobStars = new Image[mostJobs][];
 
     public bool IsOpen { get; private set; }
 
@@ -53,10 +59,55 @@ public class MapBoard : MonoBehaviour
         picture.transform.localScale = new Vector3(
             mapWidth / picture.sprite.bounds.size.x, mapHeight / picture.sprite.bounds.size.y, 1f);
 
+        BuildRoute();
+
         for (int i = 0; i < LocationCatalog.All.Length; ++i)
             pins.Add(BuildPin(i, font));
 
         selected = LocationProgress.JustOpened >= 0 ? LocationProgress.JustOpened : LocationProgress.Suggested();
+    }
+
+    private static Vector3 OnBoard(Vector2 pin, float height)
+    {
+        return new Vector3((0.5f - pin.x) * mapWidth, mapMiddle + (pin.y - 0.5f) * mapHeight, height);
+    }
+
+    // The way to the castle in dashes: red as far as it is open, grey after that.
+    private void BuildRoute()
+    {
+        const float dash = 0.055f, gap = 0.045f, around = 0.14f;
+
+        for (int i = 1; i < LocationCatalog.MainPlaces; ++i)
+        {
+            Vector3 from = OnBoard(LocationCatalog.All[i - 1].Pin, 0.033f), to = OnBoard(LocationCatalog.All[i].Pin, 0.033f);
+            Vector3 way = (to - from).normalized;
+            float length = Vector3.Distance(from, to) - around;
+            Color32 color = LocationProgress.IsOpen(i) ? new Color32(213, 67, 63, 255) : new Color32(150, 145, 135, 255);
+
+            for (float at = around; at < length; at += dash + gap)
+            {
+                GameObject part = ModelLibrary.Box(transform, Vector3.zero, new Vector3(dash, 0.024f, 0.006f), color, false);
+                part.name = "Route";
+                part.transform.localRotation = Quaternion.FromToRotation(Vector3.right, way);
+                part.transform.localPosition = from + way * (at + dash / 2f);
+            }
+        }
+    }
+
+    // Three stars under the name of the place, on the same strip of paper.
+    private static void BuildStars(Transform pin, int location)
+    {
+        int rating = Stars.RatingOfPlace(location);
+
+        for (int i = 0; i < Stars.PerJob; ++i)
+        {
+            SpriteRenderer star = new GameObject("Star").AddComponent<SpriteRenderer>();
+            star.sprite = Stars.Picture(i < rating);
+            star.transform.SetParent(pin, false);
+            star.transform.localPosition = new Vector3((1 - i) * 0.11f, -0.292f, 0.012f);
+            star.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
+            star.transform.localScale = Vector3.one * (0.1f / star.sprite.bounds.size.x);
+        }
     }
 
     private Collider BuildPin(int location, TMP_FontAsset font)
@@ -66,14 +117,13 @@ public class MapBoard : MonoBehaviour
         string model = LocationProgress.IsDone(location) ? "pin_done" : !isOpen ? "pin_locked" : place.IsSideJob ? "pin_star" : "pin_open";
 
         GameObject pin = ModelLibrary.Prop(model, transform);
-        pin.transform.localPosition = new Vector3(
-            (0.5f - place.Pin.x) * mapWidth, mapMiddle + (place.Pin.y - 0.5f) * mapHeight, 0.04f);
+        pin.transform.localPosition = OnBoard(place.Pin, 0.04f);
 
         SphereCollider area = pin.AddComponent<SphereCollider>();
         area.radius = 0.24f;
 
         // The name sits on a strip of paper under the pin.
-        GameObject strip = ModelLibrary.Box(pin.transform, new Vector3(0f, -0.235f, 0f), new Vector3(isOpen ? 0.62f : 0.24f, 0.13f, 0.012f),
+        GameObject strip = ModelLibrary.Box(pin.transform, new Vector3(0f, isOpen ? -0.35f : -0.235f, 0f), new Vector3(isOpen ? 0.6f : 0.24f, isOpen ? 0.23f : 0.13f, 0.012f),
             isOpen ? new Color32(255, 255, 255, 255) : new Color32(190, 194, 200, 255), false);
         strip.name = "Label";
 
@@ -89,6 +139,10 @@ public class MapBoard : MonoBehaviour
         label.fontSizeMax = 0.9f;
         label.color = new Color(0.15f, 0.16f, 0.2f);
         label.text = isOpen ? place.Name : "???";
+
+        if (isOpen)
+            BuildStars(pin.transform, location);
+
         return area;
     }
 
@@ -97,14 +151,30 @@ public class MapBoard : MonoBehaviour
         RectTransform group = ui.Group("MapScreen");
         screen = group.gameObject;
 
-        ui.Text(group, new Vector2(0.5f, 1f), new Vector2(0f, -72f), new Vector2(320f, 50f), 36f, MenuUi.Yellow).text = "Pick a job";
+        ui.Text(group, new Vector2(0.5f, 1f), new Vector2(32f, -57f), new Vector2(280f, 44f), 27f, MenuUi.Yellow).text = "The Road to Big Sal";
+        starTotal = ui.Text(group, new Vector2(0.5f, 1f), new Vector2(60f, -98f), new Vector2(160f, 34f), 26f, Color.white);
 
-        RectTransform panel = ui.Panel(group, new Vector2(0.5f, 0f), new Vector2(0f, 212f), new Vector2(390f, 190f));
+        Image star = new GameObject("Star", typeof(RectTransform)).AddComponent<Image>();
+        star.sprite = Stars.Picture(true);
+        star.raycastTarget = false;
+        star.rectTransform.SetParent(group, false);
+        star.rectTransform.anchorMin = star.rectTransform.anchorMax = new Vector2(0.5f, 1f);
+        star.rectTransform.anchoredPosition = new Vector2(-20f, -97f);
+        star.rectTransform.sizeDelta = new Vector2(34f, 34f);
+
+        RectTransform panel = ui.Panel(group, new Vector2(0.5f, 0f), new Vector2(0f, 236f), new Vector2(430f, 262f));
 
         Vector2 top = new Vector2(0.5f, 1f);
-        cardTitle = ui.Text(panel, top, new Vector2(0f, -30f), new Vector2(350f, 36f), 30f, MenuUi.Yellow);
-        cardText = ui.Text(panel, top, new Vector2(0f, -82f), new Vector2(350f, 58f), 21f, Color.white);
-        cardProgress = ui.Text(panel, top, new Vector2(0f, -145f), new Vector2(350f, 58f), 19f, Color.white);
+        cardTitle = ui.Text(panel, top, new Vector2(0f, -27f), new Vector2(396f, 36f), 29f, MenuUi.Yellow);
+        cardText = ui.Text(panel, top, new Vector2(0f, -72f), new Vector2(396f, 48f), 19f, Color.white);
+        cardProgress = ui.Text(panel, top, new Vector2(0f, -212f), new Vector2(396f, 78f), 21f, Color.white);
+
+        for (int i = 0; i < mostJobs; ++i)
+        {
+            int number = i;
+            jobButtons[i] = ui.Button(panel, top, Vector2.zero, new Vector2(46f, 40f), "", () => PickJob(number));
+            jobStars[i] = Stars.Row(jobButtons[i].transform, new Vector2(0.5f, 0f), new Vector2(0f, -8f), 16f, -1f);
+        }
 
         robButton = ui.Button(group, new Vector2(0.5f, 0f), new Vector2(62f, 72f), new Vector2(246f, 48f), "Rob it", Rob);
         ui.Button(group, new Vector2(0.5f, 0f), new Vector2(-133f, 72f), new Vector2(120f, 48f), "Back", Close);
@@ -133,6 +203,7 @@ public class MapBoard : MonoBehaviour
 
         hideout.ShowMenu(false);
         Select(selected);
+        Comic.Prepare(LocationProgress.IsOpen(LocationCatalog.Castle) ? StoryCatalog.ComicBefore(LevelCatalog.Castle) : null);
         StopAllCoroutines();
         StartCoroutine(ShowScreen(true));
     }
@@ -177,7 +248,7 @@ public class MapBoard : MonoBehaviour
         // The chosen pin bounces.
         for (int i = 0; i < pins.Count; ++i)
         {
-            float size = IsOpen && i == selected ? 1.35f + Mathf.Sin(Time.time * 6f) * 0.08f : 1.15f;
+            float size = IsOpen && i == selected ? 1.2f + Mathf.Sin(Time.time * 6f) * 0.06f : 1f;
             pins[i].transform.localScale = Vector3.one * size;
         }
     }
@@ -189,6 +260,9 @@ public class MapBoard : MonoBehaviour
         bool isOpen = LocationProgress.IsOpen(location);
         robButton.interactable = isOpen;
 
+        starTotal.text = Stars.Total + " / " + Stars.Most;
+        ShowJobs(isOpen ? place.Jobs : new int[0]);
+
         if (!isOpen)
         {
             cardTitle.text = "Not yet";
@@ -197,12 +271,39 @@ public class MapBoard : MonoBehaviour
             return;
         }
 
-        cardTitle.text = place.Name;
-        cardText.text = place.Blurb;
-        cardProgress.text = Progress(location);
+        cardTitle.text = place.IsSideJob ? "A favour for Fingers: " + place.Name : "Chapter " + (location + 1) + ": " + place.Name;
+        cardText.text = place.IsSideJob && LocationProgress.Wins(location) > 0 ? place.Reward : place.Blurb;
+        PickJob(System.Array.IndexOf(place.Jobs, LocationProgress.NextJob(location)));
+    }
+
+    private void ShowJobs(int[] jobs)
+    {
+        for (int i = 0; i < mostJobs; ++i)
+        {
+            jobButtons[i].gameObject.SetActive(i < jobs.Length);
+
+            if (i >= jobs.Length)
+                continue;
+
+            bool canPick = LocationProgress.CanPick(jobs[i]);
+            ((RectTransform)jobButtons[i].transform).anchoredPosition = new Vector2((i - (jobs.Length - 1) / 2f) * jobStep, -122f);
+            jobButtons[i].interactable = canPick;
+            MenuUi.SetLabel(jobButtons[i], canPick ? (i + 1).ToString() : "?");
+            Stars.Show(jobStars[i], Stars.Of(jobs[i]));
+        }
+    }
+
+    private void PickJob(int number)
+    {
+        selectedJob = LocationCatalog.All[selected].Jobs[number];
+
+        for (int i = 0; i < mostJobs; ++i)
+            jobButtons[i].transform.localScale = Vector3.one * (i == number ? 1.18f : 0.94f);
+
+        cardProgress.text = "<color=#FFD21F>" + StoryCatalog.TitleOf(selectedJob) + "</color>\n<size=85%>" + Progress(selected);
 
         if (Crew.Has(Crew.Skill.Lookout))
-            cardProgress.text += "\n" + JobDangers.Describe(LocationProgress.NextJob(location));
+            cardProgress.text += "\n" + JobDangers.Describe(selectedJob);
     }
 
     private static string HowToOpen(int location)
@@ -227,21 +328,16 @@ public class MapBoard : MonoBehaviour
     private static string Progress(int location)
     {
         LocationCatalog.Location place = LocationCatalog.All[location];
-        int wins = LocationProgress.Wins(location);
-        string next = "Next job: " + StoryCatalog.TitleOf(LocationProgress.NextJob(location));
-
-        if (place.IsSideJob)
-            return wins == 0 ? next : place.Reward;
-
-        if (place.Target == 0)
-            return next;
 
         if (LocationProgress.IsDone(location))
-            return next + "\nTaken: " + Taken(location) + ", all done here";
+            return "Stars: " + Stars.OfPlace(location) + " of " + Stars.MostOfPlace(location);
 
-        bool isBigJob = LocationProgress.NextJob(location) == place.Jobs[place.Jobs.Length - 1];
-        return (isBigJob ? "The big job: " + StoryCatalog.TitleOf(LocationProgress.NextJob(location)) : next)
-            + "\nTaken: " + Taken(location) + " of " + place.Target;
+        if (place.Target == 0)
+            return "The big one. Take your time.";
+
+        return Taken(location) >= place.Target
+            ? "The big job is open!"
+            : "Taken: " + Taken(location) + " of " + place.Target + " for the big job";
     }
 
     private static int Taken(int location)
@@ -251,9 +347,16 @@ public class MapBoard : MonoBehaviour
 
     private void Rob()
     {
+        robButton.interactable = false;
         LocationProgress.JustOpened = -1;
-        DataManager.Instance.CurrentGlobalData.CurrentJob = LocationProgress.NextJob(selected);
+        DataManager.Instance.CurrentGlobalData.CurrentJob = selectedJob;
         DataManager.Instance.SaveGlobalData();
+        StartCoroutine(Leave());
+    }
+
+    private IEnumerator Leave()
+    {
+        yield return Comic.Play(StoryCatalog.ComicBefore(selectedJob));
         SceneManager.LoadScene("GameScene");
     }
 }

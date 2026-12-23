@@ -1,16 +1,21 @@
-"""Draws the city map on the hideout's board. The pins sit at the same places as in
-Assets/Scripts/Locations/LocationCatalog.cs (0 to 1 from the bottom left)."""
+"""Draws the city map on the hideout's board, and the stars that go on it. The pins sit at the
+same places as in Assets/Scripts/Locations/LocationCatalog.cs (0 to 1 from the bottom left).
+
+Your own side of the river is at the bottom: Maple Street, the flats and the market. The prison
+is an island in the river. Everything north of it belongs to Big Sal, up to his castle. The game
+draws the way there itself, as far as it is open."""
 import math
 import os
 import random
 
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFont
 
 import kit
 
 W, H, S = 1180, 840, 2
-PINS = dict(maple=(.13, .22), flats=(.37, .19), prison=(.62, .22), market=(.87, .27), downtown=(.71, .55), bank=(.45, .53), gangs=(.18, .56), castle=(.15, .86))
-SIDE_JOBS = dict(power=(.90, .76), museum=(.65, .85), police=(.40, .85))
+PINS = dict(maple=(.20, .21), flats=(.44, .16), prison=(.63, .37), market=(.87, .19), downtown=(.70, .62), bank=(.43, .56), gangs=(.13, .52), castle=(.47, .87))
+SIDE_JOBS = dict(power=(.875, .455), museum=(.87, .80), police=(.16, .79))
+HIDEOUT = (.022, .075)
 PAPER, ROAD, WATER, PARK = '#EFE3C4', '#FFFBEF', '#8CC4DE', '#A9CB8B'
 TINT = dict(maple='#E9C08A', flats='#D9A58B', market='#C9B5DE', downtown='#A9C4E0', gangs='#D48E8A')
 
@@ -29,11 +34,31 @@ def curve(points, n=24):
     return out + [points[-1]]
 
 
+def write(im, text, at, size, color, tilt=0):
+    font = ImageFont.truetype(os.path.join(kit.ROOT, 'Assets', 'Fonts', 'Summer_Blaster.otf'), size * S)
+    box = font.getbbox(text)
+    label = Image.new('RGBA', (box[2] + 24 * S, box[3] + 24 * S))
+    ImageDraw.Draw(label).text((12 * S, 10 * S), text, font=font, fill=color, stroke_width=4 * S, stroke_fill=PAPER)
+    label = label.rotate(tilt, Image.BICUBIC, expand=True)
+    x, y = px(*at)
+    im.paste(label, (int(x - label.width / 2), int(y - label.height / 2)), label)
+
+
+def stars():
+    for name, fill, edge in (('star', '#FFD21F', '#8A5A00'), ('star_empty', '#7F8794', '#3E4654')):
+        n = 512
+        im = Image.new('RGBA', (n, n))
+        d = ImageDraw.Draw(im)
+        for r, c in ((250, edge), (196, fill)):
+            d.polygon([(n / 2 + math.sin(math.pi * i / 5) * r * (1 if i % 2 == 0 else .52), n * .53 - math.cos(math.pi * i / 5) * r * (1 if i % 2 == 0 else .52)) for i in range(10)], fill=c)
+        im.resize((128, 128), Image.LANCZOS).save(os.path.join(kit.ROOT, 'Assets', 'Resources', 'Hideout', name + '.png'))
+
+
 def main():
     random.seed(4)
     im = Image.new('RGB', (W * S, H * S), PAPER)
     d = ImageDraw.Draw(im)
-    river = [px(*p) for p in curve([(.70, -.05), (.72, .08), (.66, .20), (.66, .33), (.50, .38), (.25, .36), (.08, .40), (-.05, .38)])]
+    river = [px(*p) for p in curve([(-.05, .36), (.10, .345), (.28, .37), (.46, .35), (.63, .37), (.80, .345), (.92, .33), (1.05, .35)])]
     # City blocks, tinted by neighbourhood
     cell = 62 * S
     for gx in range(0, W * S // cell + 1):
@@ -61,19 +86,25 @@ def main():
                         d.rounded_rectangle((a, b, a + w, b + h), 2 * S, c)
                         d.line((a, b + h / 2, a + w, b + h / 2), fill='#FFFFFF', width=S)
     # Main roads
-    for road in ([(.0, .09), (.25, .08), (.5, .10), (.8, .12), (1, .10)], [(0, .70), (.3, .70), (.6, .70), (1, .62)], [(.27, 0), (.28, .4), (.29, 1)], [(.80, 0), (.79, .4), (.80, 1)], [(.29, .47), (.55, .44), (.79, .42)]):
+    for road in ([(0, .055), (.25, .05), (.5, .045), (.8, .05), (1, .045)], [(0, .67), (.3, .69), (.55, .70), (.8, .73), (1, .66)], [(.30, 0), (.29, .4), (.28, 1)], [(.765, 0), (.77, .4), (.80, .75), (.79, 1)], [(.0, .43), (.3, .455), (.55, .47), (.78, .47), (1, .57)]):
         pts = [px(*p) for p in curve(road)]
         d.line(pts, fill='#D9C79B', width=24 * S, joint='curve')
         d.line(pts, fill=ROAD, width=18 * S, joint='curve')
         for a in range(0, len(pts) - 1, 3):
             d.line((pts[a], pts[a + 1]), fill='#E2B54A', width=2 * S)
-    for r, c in ((31, '#6FAECB'), (27, WATER)):
+    for r, c in ((47, '#6FAECB'), (42, WATER)):
         d.line(river, fill=c, width=2 * r * S, joint='curve')
         for a, b in river:
             d.ellipse((a - r * S, b - r * S, a + r * S, b + r * S), fill=c)
-    for u, v in ((.28, .36), ):  # bridges
+    for x, y in random.sample(river, 26):  # waves
+        x, y = x + random.randint(-20, 20) * S, y + random.randint(-26, 26) * S
+        d.arc((x - 9 * S, y - 5 * S, x + 9 * S, y + 7 * S), 200, 340, fill='#CBE8F5', width=2 * S)
+    for u, v in ((.291, .37), (.769, .347)):  # bridges
         x, y = px(u, v)
-        d.rectangle((x - 13 * S, y - 40 * S, x + 13 * S, y + 40 * S), fill=ROAD, outline='#B99B62', width=3 * S)
+        d.rectangle((x - 14 * S, y - 58 * S, x + 14 * S, y + 58 * S), fill=ROAD, outline='#B99B62', width=3 * S)
+        for k in range(-5, 6):
+            d.line((x - 13 * S, y + k * 10 * S, x + 13 * S, y + k * 10 * S), fill='#E3D3AE', width=S)
+    # The castle hill rises over the north side
     # Prison island and castle hill
     x, y = px(*PINS['prison'])
     d.rounded_rectangle((x - 78 * S, y - 58 * S, x + 78 * S, y + 58 * S), 12 * S, '#C7CCD1', '#8D969F', 4 * S)
@@ -108,19 +139,21 @@ def main():
     x, y = px(*SIDE_JOBS['police'])
     d.rounded_rectangle((x - 70 * S, y - 50 * S, x + 70 * S, y + 60 * S), 12 * S, '#B9CBE6', '#6F8FC0', 3 * S)
     d.polygon([(x - 40 * S, y - 34 * S), (x, y - 44 * S), (x + 40 * S, y - 34 * S), (x + 32 * S, y + 20 * S), (x, y + 46 * S), (x - 32 * S, y + 20 * S)], fill='#6F8FC0')
-    # The plan, in red marker
-    order = [px(*p) for p in PINS.values()]
-    for a, b in zip(order, order[1:]):
-        n = math.dist(a, b)
-        k = 26 * S
-        while k < n - 26 * S:
-            p, q = [(a[0] + (b[0] - a[0]) * t / n, a[1] + (b[1] - a[1]) * t / n) for t in (k, k + 11 * S)]
-            d.line((p, q), fill='#D5433F', width=5 * S)
-            k += 22 * S
+    # The garage, and whose side is whose
+    x, y = px(*HIDEOUT)
+    x += 20 * S
+    d.polygon([(x - 34 * S, y - 12 * S), (x, y - 40 * S), (x + 34 * S, y - 12 * S)], fill='#D5433F')
+    d.rectangle((x - 28 * S, y - 12 * S, x + 28 * S, y + 30 * S), fill='#4B6284')
+    d.rectangle((x - 17 * S, y + 2 * S, x + 17 * S, y + 30 * S), fill='#DCE4EC')
+    for k in range(1, 4):
+        d.line((x - 17 * S, y + (2 + k * 7) * S, x + 17 * S, y + (2 + k * 7) * S), fill='#9FB0C2', width=S)
+    write(im, 'HIDEOUT', (.042, .022), 17, '#8E2F2F')
+    write(im, 'YOUR SIDE', (.41, .27), 25, '#7A5A30', 1)
+    write(im, "SAL'S SIDE", (.17, .945), 25, '#8E1B2C', 3)
     # Folds and compass
     for u in (.333, .667):
         d.line((*px(u, 0), *px(u, 1)), fill='#DFCFA6', width=S)
-    x, y = px(.93, .13)
+    x, y = px(.655, .10)
     d.ellipse((x - 34 * S, y - 34 * S, x + 34 * S, y + 34 * S), fill='#FBF5E2', outline='#8A6B3E', width=3 * S)
     d.polygon([(x, y - 28 * S), (x + 9 * S, y), (x - 9 * S, y)], fill='#D5433F')
     d.polygon([(x, y + 28 * S), (x + 9 * S, y), (x - 9 * S, y)], fill='#8A6B3E')
@@ -128,3 +161,4 @@ def main():
 
 
 main()
+stars()

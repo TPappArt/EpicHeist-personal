@@ -13,14 +13,6 @@ public class Hideout : MonoBehaviour
     // Next to the character, looking at the camera.
     private static readonly Vector3 prisonerSpot = new Vector3(-1.95f, 0.045f, -7.6f);
 
-    // In the order of the side jobs in LocationCatalog.
-    private static readonly string[] thanks =
-    {
-        "My night light! I'll switch off their cameras for a while.",
-        "We talked. He paid. Now learn to walk like a raptor!",
-        "My lucky hat! I'll keep the cops busy a bit longer."
-    };
-
     private static readonly string[] smallTalk =
     {
         "Orange is my colour.", "Got a job for me?", "The sofa is comfy. Too comfy.", "I miss the prison soup. No, I don't.",
@@ -31,6 +23,9 @@ public class Hideout : MonoBehaviour
     private MapBoard map;
     private CrewPanel crewPanel;
     private GameObject crew;
+    private ShopPanel shop;
+    private TalkPanel talk;
+    private Transform decor;
 
     public static Hideout Create(MainMenuManager menu, MenuUi ui)
     {
@@ -78,21 +73,55 @@ public class Hideout : MonoBehaviour
             collider.radius = 0.4f;
 
             crewPanel = CrewPanel.Create(menu, ui);
-            StartCoroutine(Chat());
         }
+
+        decor = new GameObject("Decor").transform;
+        decor.SetParent(transform, false);
+
+        for (int i = 0; i < Decor.All.Length; ++i)
+        {
+            if (Decor.Has(i))
+                PlaceDecor(i);
+        }
+
+        shop = ShopPanel.Create(menu, this, ui);
+        talk = TalkPanel.Create(ui);
+        StartCoroutine(AfterJob());
     }
 
-    // Fingers thanks for a side job first, and otherwise just talks a bit.
-    private IEnumerator Chat()
+    public void PlaceDecor(int item)
     {
-        yield return new WaitForSeconds(1.2f);
+        Decor.Place(item, decor);
+    }
 
-        if (LocationProgress.JustRewarded >= 0)
+    // The comic, the stars and the talk about the last job. After that it gets quiet again.
+    private IEnumerator AfterJob()
+    {
+        DataManager.GlobalData data = DataManager.Instance.CurrentGlobalData;
+        Stars.Result result = Stars.Last;
+        Stars.Last = null;
+
+        // A talk that was cut short by closing the page is still in the save.
+        int job = data.PendingTalk - 1;
+        yield return Comic.Play(job >= 0 ? StoryCatalog.ComicAfter(job) : null);
+
+        // The first visit starts with the two upgrades of the tutorial.
+        while (data.PlayedMainMenuTutorial == 0)
+            yield return null;
+
+        if (job >= 0 || result != null)
         {
-            Speech.Say(crew.transform, thanks[LocationProgress.JustRewarded - LocationCatalog.MainPlaces], 5f);
-            LocationProgress.JustRewarded = -1;
+            yield return talk.Show(result, job >= 0 ? StoryCatalog.After(job) : new[] { StoryCatalog.Again() });
+            data.PendingTalk = 0;
+            DataManager.Instance.SaveGlobalData();
         }
 
+        if (crew != null)
+            yield return Chat();
+    }
+
+    private IEnumerator Chat()
+    {
         while (true)
         {
             yield return new WaitForSeconds(Random.Range(9f, 16f));
@@ -120,6 +149,7 @@ public class Hideout : MonoBehaviour
     {
         menu.VanObject.SetActive(visible);
         menu.PlayerItemsManager.gameObject.SetActive(visible);
+        decor.gameObject.SetActive(visible);
 
         if (crew != null)
             crew.SetActive(visible);
@@ -128,6 +158,7 @@ public class Hideout : MonoBehaviour
     public void ShowMenu(bool visible)
     {
         menu.ShowMenu(visible);
+        shop.ShowButton(visible);
 
         if (crewPanel != null)
             crewPanel.ShowButton(visible);
@@ -135,7 +166,7 @@ public class Hideout : MonoBehaviour
 
     private void Update()
     {
-        if (!Input.GetMouseButtonDown(0) || IsOverUi())
+        if (!Input.GetMouseButtonDown(0) || talk.IsOpen || IsOverUi())
             return;
 
         RaycastHit hit;

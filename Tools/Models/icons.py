@@ -17,6 +17,32 @@ META = open(os.path.join(kit.ROOT, 'Assets/Resources/WardrobeIcons/hat_captain.p
 LOOT = ['gold_stack', 'money_bag', 'trophy', 'evidence', 'armour', 'throne', 'chest', 'vase', 'grandma', 'crown', 'candelabra', *props_city.LOOT]
 
 
+def shop():
+    """Pictures for the shop that have no loot of their own: gear, and things for the hideout."""
+    from kit import ball, box, cyl, lathe, ring, rod
+    red, cream, dark, steel, gold = '#E0353B', '#F1EAD6', '#23252C', '#AEB9C5', '#F2B632'
+
+    def sock(x, z):
+        leg = [cyl(.13, .12, red if i % 2 else cream, (x, .12 + i * .11, z), sides=16) for i in range(6)]
+        return leg + [ball(.14, red, (x, .13, z), sides=16), rod((x, .12, z), (x, .1, z + .3), .125, cream, sides=16), ball(.13, red, (x, .1, z + .32), sides=16)]
+
+    def glove(x, turn):
+        parts = [box(.36, .4, .16, '#57B86F', (0, .3, 0), .06), cyl(.16, .3, '#3F9654', (0, 0, 0), top=.19, sides=16), rod((.16, .42, 0), (.34, .56, 0), .06, '#57B86F')]
+        parts += [rod((-.13 + i * .087, .66, 0), (-.16 + i * .105, .9 + .05 * (i in (1, 2)), 0), .05, '#57B86F') for i in range(4)]
+        return [p.turn(ry=turn).move(x, 0, 0) for p in parts]
+
+    def shoe(x):
+        return [box(.3, .08, .78, cream, (x, 0, .06), .03), box(.27, .2, .7, red, (x, .08, .04), .08), box(.25, .3, .32, red, (x, .12, -.16), .08), *[box(.2, .03, .05, cream, (x, .29 - i * .02, .06 + i * .09), .01) for i in range(3)], box(.29, .06, .3, '#FFD21F', (x, .15, -.02), .01)]
+
+    pan = lambda x, y: [cyl(.26, .05, gold, (x, y, 0), top=.3, sides=20), *[rod((x + .24 * s, y + .05, 0), (x, y + .5, 0), .012, dark) for s in (-1, 1)]]
+    return dict(
+        socks=sock(-.2, 0) + sock(.2, -.12), gloves=glove(-.27, 8) + glove(.32, 172),
+        thermos=[cyl(.24, .9, '#1D6B57', sides=20), cyl(.25, .07, steel, (0, .12, 0), sides=20), cyl(.25, .07, steel, (0, .84, 0), sides=20), cyl(.2, .26, red, (0, .92, 0), sides=20), cyl(.16, .2, cream, (.46, 0, .2), sides=16), ring(.09, .025, cream, (.64, .1, .2)).turn(rx=0), cyl(.13, .02, '#5A3420', (.46, .19, .2), sides=16)],
+        sneakers=shoe(-.19) + [p.move(.19 * 2, 0, -.1) for p in shoe(-.19)],
+        scales=[cyl(.3, .08, dark, sides=20), rod((0, .05, 0), (0, 1.0, 0), .045, gold), ball(.08, gold, (0, 1.04, 0)), rod((-.5, .9, 0), (.5, 1.0, 0), .03, gold), *pan(-.5, .4), *pan(.5, .5), box(.2, .1, .1, '#58C76B', (-.5, .45, 0), .01)],
+        **{n: props.PROPS[n]() for n in ('plant', 'neon_star', 'neon_note', 'shark', 'dance_floor')})
+
+
 def write_meta(path, border=0):
     """A sprite import setting with ids of its own, kept when it already exists."""
     if os.path.exists(path + '.meta'):
@@ -78,4 +104,11 @@ if __name__ == '__main__':
     for name in LOOT:
         if not only or name in only:
             picture(props.PROPS[name](), 'blue', os.path.join(RES, 'LootIcons', name + '.png'))
-    write_meta(os.path.join(RES, 'Hideout', 'city_map.png'))
+    os.makedirs(os.path.join(RES, 'ShopIcons'), exist_ok=True)
+    for name, parts in shop().items():
+        if not only or name in only:
+            picture(parts, 'blue', os.path.join(RES, 'ShopIcons', name + '.png'))
+    for name in ('city_map', 'star', 'star_empty'):
+        write_meta(os.path.join(RES, 'Hideout', name + '.png'))
+    for name in ('you', 'fingers', 'vinnie', 'sal', 'grandma'):
+        write_meta(os.path.join(RES, 'Faces', name + '.png'))

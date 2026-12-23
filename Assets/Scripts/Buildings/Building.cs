@@ -309,7 +309,7 @@ public class Building : MonoBehaviour
     public void AddToFloor(int storey, Renderer renderer)
     {
         storeys[storey].Renderers.Add(renderer);
-        renderer.enabled = storey <= shownStorey;
+        renderer.enabled = storey <= Mathf.Max(0, shownStorey);
     }
 
     public static int StoreyAt(float height)

@@ -71,6 +71,11 @@ public class DataManager : MonoBehaviour
         //The prisoner
         public int CrewFreed = 0;
         public int CrewSkills = 0; // One bit for each Crew.Skill
+        //Stars, story and shop
+        public int[] JobStars = new int[0]; // The stars of each level, see Stars
+        public int PendingTalk = 0; // The job that still has to be talked about, plus one
+        public int[] Gear = new int[0]; // How often each Gear was bought
+        public int Decor = 0; // One bit for each thing bought for the hideout, see Decor
     }
 
     public GlobalData CurrentGlobalData;
@@ -100,7 +105,11 @@ public class DataManager : MonoBehaviour
         MakeRoomForFoundClothes();
         LocationProgress.Prepare(CurrentGlobalData);
         ApplyPreview();
+        UnlockFirstClothes();
+    }
 
+    private void UnlockFirstClothes()
+    {
         CurrentGlobalData.CharacterLockedHats[0] = 1;
         CurrentGlobalData.CharacterLockedGlasses[0] = 1;
         CurrentGlobalData.CharacterLockedSuits[0] = 1;
@@ -125,6 +134,30 @@ public class DataManager : MonoBehaviour
     /// </summary>
     public bool IsPreview { get; private set; }
     public bool IsHideoutPreview { get; private set; }
+
+    /// <summary>Starts over with an empty save. The settings stay as they are.</summary>
+    public void ResetGame()
+    {
+        GlobalData old = CurrentGlobalData;
+
+        CurrentGlobalData = new GlobalData
+        {
+            SoundValue = old.SoundValue,
+            MusicValue = old.MusicValue,
+            HapticsValue = old.HapticsValue,
+            LegalTermsAccepted = old.LegalTermsAccepted,
+            NoAds = old.NoAds,
+            PurchasesRestored = old.PurchasesRestored
+        };
+
+        MakeRoomForFoundClothes();
+        LocationProgress.Prepare(CurrentGlobalData);
+        UnlockFirstClothes();
+        LocationProgress.JustOpened = -1;
+        Stars.Last = null;
+        StoryCatalog.Reset();
+        SaveGlobalData();
+    }
 
     private static bool TryReadAddress(string key, out int number)
     {
@@ -161,13 +194,29 @@ public class DataManager : MonoBehaviour
             CurrentGlobalData.LocationTake[i] = LocationCatalog.All[i].Target;
 
             foreach (int job in LocationCatalog.All[i].Jobs)
+            {
                 CurrentGlobalData.JobWins[job] = 1;
+                CurrentGlobalData.JobStars[job] = Stars.Done | (job % 3 == 0 ? Stars.Extra : 0) | (job % 2 == 0 ? Stars.Quiet : 0);
+            }
         }
 
         if (IsHideoutPreview)
         {
             CurrentGlobalData.Currency = 1500;
             CurrentGlobalData.CrewFreed = CurrentGlobalData.JobWins[LevelCatalog.Prison];
+
+            // &talk=17 looks as if level 17 was just done for the first time.
+            int talk;
+
+            if (TryReadAddress("talk", out talk))
+            {
+                CurrentGlobalData.PendingTalk = Mathf.Clamp(talk, 1, LevelCatalog.TotalLevels);
+                Stars.Add(CurrentGlobalData.PendingTalk - 1, Stars.Done | Stars.Quiet, 480);
+            }
+
+            // &decor=all furnishes the garage.
+            if (Application.absoluteURL.Contains("decor=all"))
+                CurrentGlobalData.Decor = (1 << Decor.All.Length) - 1;
         }
 
         // &crew=all brings the prisoner along with everything he can learn.

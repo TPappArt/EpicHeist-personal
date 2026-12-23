@@ -1,5 +1,6 @@
-// The comic that plays after loading. The panels are film strips and the words are pictures,
-// both made by Tools/Models/trailer.py. The game calls EpicHeistComic.play() and waits for done.
+// The comics: "intro" after loading, the others at the big moments of the story. The panels are
+// film strips and the words are pictures, both made by Tools/Models/trailer.py. The game calls
+// EpicHeistComic.play(name) and waits for isDone(). prepare(name) loads the pictures ahead.
 (function () {
   "use strict";
 
@@ -9,7 +10,9 @@
   // box: left, top, width, height in percent of the page. shape: corners in percent of the box.
   // hold: how long until the next panel, in ms. It gets shorter once the cops are there.
   // words: [name, x, y in percent of the panel, width of 540, tilt, delay in ms]
-  var PAGES = [
+  var SCENES = {};
+
+  SCENES.intro = [
     [
       { name: "p1", frames: 20, size: [760, 400], box: [2.5, 1.5, 95, 26], shape: [0, 0, 100, 0, 100, 92, 0, 100], hold: 2300, time: 900,
         from: "translateY(-115%) rotate(-3deg)",
@@ -43,12 +46,88 @@
     ]
   ];
 
+  SCENES.fake = [[
+    { name: "fake1", frames: 14, size: [760, 480], box: [2.5, 1.5, 95, 33], shape: [0, 0, 100, 0, 100, 94, 0, 100], hold: 2600, time: 800,
+      from: "translateY(-115%) rotate(-3deg)",
+      words: [["fake_day", 28, 93, 225, -2, 350], ["fake_got", 24, 10, 205, 2, 1000]] },
+    { name: "fake2", frames: 14, size: [420, 560], box: [2.5, 35, 58, 44], shape: [0, 3, 100, 0, 95, 100, 0, 97], hold: 2300, time: 650,
+      from: "translateX(-120%) skewX(12deg)",
+      words: [["fake_drip", 28, 8, 120, -6, 500], ["fake_wet", 118, 22, 180, 3, 900]] },
+    { name: "fake3", frames: 14, size: [640, 560], box: [5, 44, 90, 51], shape: [0, 2, 100, 0, 99, 99, 1, 100], hold: 3600, time: 500, final: true,
+      from: "scale(.2) rotate(25deg)", tilt: 2,
+      words: [["fake_ha", 50, 8, 390, -5, 350], ["fake_sal", 50, 95, 285, -2, 1300]] }
+  ]];
+
+  SCENES.fingers = [[
+    { name: "fing1", frames: 16, size: [760, 440], box: [2.5, 1.5, 95, 29], shape: [0, 0, 100, 0, 100, 92, 0, 100], hold: 2300, time: 850,
+      from: "translateX(115%) rotate(3deg)",
+      words: [["fing_night", 29, 12, 262, -2, 450], ["fing_tip", 72, 80, 190, 3, 1000]] },
+    { name: "fing2", frames: 12, size: [420, 520], box: [2.5, 31, 46.5, 35], shape: [0, 5, 100, 0, 94, 100, 0, 97], hold: 1900, time: 600,
+      from: "translateX(-120%) skewX(12deg)",
+      words: [["fing_came", 52, 6, 190, -2, 500]] },
+    { name: "fing3", frames: 12, size: [420, 520], box: [49, 30.2, 48.5, 35.8], shape: [3, 1, 100, 0, 100, 97, -2.5, 100], hold: 1700, time: 500,
+      from: "translateY(-120%) rotate(9deg)",
+      words: [["fing_van", 56, 9, 170, 2, 450]] },
+    { name: "fing4", frames: 16, size: [760, 460], box: [2.5, 66.8, 95, 31.7], shape: [0, 0, 100, 2, 100, 100, 0, 100], hold: 3800, time: 420,
+      from: "translateX(-130%) skewX(28deg)",
+      words: [["fing_vroom", 32, 88, 250, -6, 250], ["fing_two", 62, 8, 330, 1, 1100]] }
+  ]];
+
+  SCENES.sal = [[
+    { name: "sal1", frames: 14, size: [760, 480], box: [2.5, 1.5, 95, 33], shape: [0, 0, 100, 0, 100, 100, 0, 94], hold: 2300, time: 900,
+      from: "translateY(-115%) rotate(3deg)",
+      words: [["sal_night", 30, 9, 262, -2, 400], ["sal_boom", 68, 90, 270, -5, 700]] },
+    { name: "sal2", frames: 14, size: [640, 640], box: [2.5, 34, 95, 36], shape: [0, 0, 100, 5, 100, 96, 0, 100], hold: 2400, time: 420,
+      from: "scale(2.3) rotate(-14deg)",
+      words: [["sal_who", 19, 15, 235, -7, 300]] },
+    { name: "sal3", frames: 14, size: [760, 440], box: [2.5, 70, 95, 28.5], shape: [0, 4, 100, 0, 100, 100, 0, 100], hold: 3200, time: 600,
+      from: "translateY(110%) rotate(-4deg)",
+      words: [["sal_call", 20, 6, 180, -2, 250], ["sal_yes", 38, 92, 260, -4, 900]] }
+  ]];
+
+  SCENES.deed = [[
+    { name: "deed1", frames: 16, size: [760, 520], box: [2.5, 1.5, 95, 36], shape: [0, 0, 100, 0, 100, 95, 0, 100], hold: 3600, time: 900,
+      from: "translateY(-115%) rotate(-3deg)",
+      words: [["deed_year", 25, 94, 205, -2, 350], ["deed_bet", 77, 12, 185, 2, 900], ["deed_flush", 24, 15, 185, -2, 1800]] },
+    { name: "deed2", frames: 12, size: [420, 520], box: [39, 37.5, 58.5, 42], shape: [0, 3, 100, 0, 100, 97, 5, 100], hold: 1800, time: 420,
+      from: "translateX(120%) rotate(9deg)",
+      words: [["deed_no", -6, 26, 250, -7, 250]] },
+    { name: "deed3", frames: 16, size: [640, 560], box: [5, 45, 90, 50], shape: [0, 1, 100, 0, 99, 100, 1, 99], hold: 4600, time: 700, final: true,
+      from: "translateY(-125%) rotate(-16deg)", tilt: -2,
+      words: [["deed_hid", 50, 6, 410, 1, 900]] }
+  ]];
+
+  SCENES.castle = [[
+    { name: "castle1", frames: 16, size: [640, 720], box: [2.5, 1.5, 95, 62], shape: [0, 0, 100, 0, 100, 97, 0, 100], hold: 3000, time: 1000,
+      from: "translateY(-115%) rotate(-3deg)",
+      words: [["castle_here", 40, 7, 330, -2, 700]] },
+    { name: "castle2", frames: 14, size: [760, 480], box: [2.5, 63, 95, 35.5], shape: [0, 0, 100, 3, 100, 100, 0, 100], hold: 3400, time: 550,
+      from: "translateX(-130%) skewX(28deg)",
+      words: [["castle_floors", 23, 10, 180, -3, 400], ["castle_ready", 72, 6, 170, 3, 1100]] }
+  ]];
+
+  SCENES.ending = [[
+    { name: "end1", frames: 14, size: [760, 420], box: [2.5, 1.5, 95, 28], shape: [0, 0, 100, 0, 100, 92, 0, 100], hold: 2100, time: 420,
+      from: "translateX(-130%) skewX(-22deg)",
+      words: [["end_stop", 77, 15, 215, 6, 300], ["end_run", 20, 10, 125, -4, 800]] },
+    { name: "end2", frames: 14, size: [420, 600], box: [2.5, 30, 46.5, 39.5], shape: [0, 5, 100, 0, 94, 100, 0, 98], hold: 2500, time: 700,
+      from: "translateY(-120%) rotate(-9deg)",
+      words: [["end_mine", 46, 14, 195, -2, 600]] },
+    { name: "end3", frames: 14, size: [420, 520], box: [49, 29.2, 48.5, 40.3], shape: [3, 1, 100, 0, 100, 98, -2.5, 100], hold: 2300, time: 550,
+      from: "translateX(120%) rotate(9deg)",
+      words: [["end_dish", 64, 11, 150, 3, 500]] },
+    { name: "end4", frames: 18, size: [760, 500], box: [2.5, 70.2, 95, 28.3], shape: [0, 0, 100, 2, 100, 100, 0, 100], hold: 5600, time: 700,
+      from: "scale(.2) rotate(25deg)",
+      words: [["end_end", 32, 88, 290, -4, 500], ["end_friday", 52, 4, 400, 1, 2000]] }
+  ]];
+
   var stage = document.querySelector("#stage"), root = document.querySelector("#comic");
-  var pictures = {}, waiting = 0, running = false, finished = false;
+  var pictures = {}, waiting = 0, running = false, finished = false, scene = null;
   var still = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
-  var next = null, timer = 0;
+  var next = null, timer = 0, closing = 0;
 
   function load(name) {
+    if (name in pictures) return;
     var image = new Image();
     ++waiting;
     image.onload = function () { --waiting; };
@@ -158,8 +237,8 @@
   function run(pageNumber, panelNumber, page) {
     if (!running) return;
 
-    if (panelNumber === PAGES[pageNumber].length) {
-      if (pageNumber === PAGES.length - 1) return finish();
+    if (panelNumber === scene[pageNumber].length) {
+      if (pageNumber === scene.length - 1) return finish();
 
       // The next page lies under the one that is turned.
       var fresh = newPage(page);
@@ -167,7 +246,7 @@
       return after(380, function () { run(pageNumber + 1, 0, fresh); });
     }
 
-    var panel = PAGES[pageNumber][panelNumber];
+    var panel = scene[pageNumber][panelNumber];
     show(panel, page);
     after(panel.hold, function () { run(pageNumber, panelNumber + 1, page); });
   }
@@ -187,7 +266,7 @@
     window.removeEventListener("keyup", stop, true);
     finished = true;
     root.style.opacity = 0;
-    setTimeout(function () { root.hidden = true; root.innerHTML = ""; }, 380);
+    closing = setTimeout(function () { root.hidden = true; root.innerHTML = ""; }, 380);
     document.querySelector("#unity-canvas").focus();
   }
 
@@ -201,18 +280,43 @@
     else if (event.key === " " || event.key === "Enter" || event.key === "ArrowRight") next();
   }
 
-  function play() {
-    if (running || finished) return;
+  function prepare(name) {
+    (SCENES[name] || []).forEach(function (page) {
+      page.forEach(function (panel) {
+        load(panel.name);
+        panel.words.forEach(function (word) { load(word[0]); });
+      });
+    });
+  }
 
-    // Slow connection: rather start the game than wait for the pictures.
-    if (waiting > 0 || !pictures.p1) {
+  // Slow connection: rather go on with the game than wait for the pictures for long.
+  function play(name) {
+    if (running) return;
+    scene = SCENES[name];
+    finished = !scene;
+    if (finished) return;
+    prepare(name);
+    var patience = name === "intro" ? 0 : 6000, started = Date.now();
+
+    (function check() {
+      if (waiting === 0) begin();
+      else if (Date.now() - started >= patience) finished = true;
+      else setTimeout(check, 100);
+    })();
+  }
+
+  function resize() { root.style.setProperty("--u", stage.clientWidth / 540 + "px"); }
+
+  function begin() {
+    if (!pictures[scene[0][0].name]) {
       finished = true;
       return;
     }
 
     running = true;
-    root.style.setProperty("--u", stage.clientWidth / 540 + "px");
-    window.addEventListener("resize", function () { root.style.setProperty("--u", stage.clientWidth / 540 + "px"); });
+    clearTimeout(closing);
+    root.innerHTML = "";
+    resize();
 
     var skip = document.createElement("button");
     skip.id = "skip";
@@ -220,24 +324,21 @@
     skip.onclick = function (event) { event.stopPropagation(); finish(); };
     root.appendChild(skip);
 
-    // A tap brings in the next panel right away.
-    root.onclick = function () { if (running && next) next(); };
-    ["mousedown", "mouseup", "touchstart", "touchend", "pointerdown", "pointerup"].forEach(function (kind) {
-      root.addEventListener(kind, function (event) { event.stopPropagation(); }, { passive: true });
-    });
     window.addEventListener("keydown", onKey, true);
     window.addEventListener("keyup", stop, true);
 
     root.hidden = false;
+    root.style.opacity = 1;
     run(0, 0, newPage());
   }
 
-  PAGES.forEach(function (page) {
-    page.forEach(function (panel) {
-      load(panel.name);
-      panel.words.forEach(function (word) { load(word[0]); });
-    });
+  // A tap brings in the next panel right away.
+  root.onclick = function () { if (running && next) next(); };
+  ["mousedown", "mouseup", "touchstart", "touchend", "pointerdown", "pointerup"].forEach(function (kind) {
+    root.addEventListener(kind, function (event) { event.stopPropagation(); }, { passive: true });
   });
+  window.addEventListener("resize", resize);
+  prepare("intro");
 
-  window.EpicHeistComic = { play: play, isDone: function () { return finished; } };
+  window.EpicHeistComic = { play: play, prepare: prepare, isDone: function () { return finished; } };
 })();

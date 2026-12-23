@@ -1,9 +1,11 @@
 """Renders the panels of the comic that plays after loading, with the models of the game.
 
     python3 trailer.py shots [panel ...] [--every N] [--draft]    frames into /tmp/trailer/<panel>/
-    python3 trailer.py pack                             film strips, words and loading picture into the WebGL template
+    python3 trailer.py pack [panel ...]                 film strips, words and loading picture into the WebGL template
+    python3 trailer.py faces                            heads for the talks in the hideout
 
-The page itself, with its layout and timing, is Assets/WebGLTemplates/EpicHeist/comic.js.
+The scenes of the story are in story_panels.py. The page itself, with its layout and timing,
+is Assets/WebGLTemplates/EpicHeist/comic.js.
 Positions are as in kit.py: y up, people look towards +z.
 """
 import math
@@ -626,9 +628,10 @@ def loading_art():
     return out.crop(out.getchannel('A').point(lambda v: 255 * (v > 60)).getbbox())
 
 
-def pack():
+def pack(names):
     os.makedirs(OUT, exist_ok=True)
-    for name, (size, count, _) in PANELS.items():
+    for name in names or PANELS:
+        size, count, _ = PANELS[name]
         across = 4
         strip = Image.new('RGB', (size[0] * across, size[1] * math.ceil(count / across)))
         for i in range(count):
@@ -646,6 +649,9 @@ def words():
 
 
 if __name__ == '__main__':
+    import story_panels
+    PANELS.update(story_panels.PANELS)
+    WORDS.update(story_panels.WORDS)
     args = sys.argv[2:]
     every = 1
     if '--draft' in args:
@@ -660,4 +666,8 @@ if __name__ == '__main__':
     elif sys.argv[1] == 'words':
         words()
     elif sys.argv[1] == 'pack':
-        pack()
+        pack(args)
+    elif sys.argv[1] == 'faces':
+        folder = os.path.join(kit.ROOT, 'Assets', 'Resources', 'Faces')
+        os.makedirs(folder, exist_ok=True)
+        story_panels.faces(folder)

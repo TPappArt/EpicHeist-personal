@@ -71,6 +71,8 @@ public class PlayerController : MonoBehaviour
         else
         {
             GameManager.OnReviveEvent += OnRevive;
+            engagementTime *= Gear.GrabTime;
+            walkSpeed *= Gear.WalkSpeed;
         }
 
         footstepSource = GetComponent<AudioSource>();
