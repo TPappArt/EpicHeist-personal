@@ -151,7 +151,7 @@ public class MapBoard : MonoBehaviour
         RectTransform group = ui.Group("MapScreen");
         screen = group.gameObject;
 
-        ui.Text(group, new Vector2(0.5f, 1f), new Vector2(42f, -57f), new Vector2(300f, 44f), 30f, MenuUi.Yellow).text = "The Road to Big Sal";
+        ui.Text(group, new Vector2(0.5f, 1f), new Vector2(32f, -57f), new Vector2(280f, 44f), 27f, MenuUi.Yellow).text = "The Road to Big Sal";
         starTotal = ui.Text(group, new Vector2(0.5f, 1f), new Vector2(60f, -98f), new Vector2(160f, 34f), 26f, Color.white);
 
         Image star = new GameObject("Star", typeof(RectTransform)).AddComponent<Image>();

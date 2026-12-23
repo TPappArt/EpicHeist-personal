@@ -40,7 +40,7 @@ public static class LocationCatalog
         new Location
         {
             Name = "Birchwood Flats", Blurb = "Sal owns every flat. Somebody in here knows a way into his castle.",
-            Jobs = new[] { 18, 3, 19, 4, 20 }, Target = 1200, Pin = new Vector2(0.44f, 0.16f)
+            Jobs = new[] { 18, 3, 19, 4, 20 }, Target = 1200, Pin = new Vector2(0.44f, 0.225f)
         },
         new Location
         {
