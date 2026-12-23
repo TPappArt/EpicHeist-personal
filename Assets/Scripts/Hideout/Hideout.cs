@@ -1,3 +1,4 @@
+using System.Collections;
 using UnityEngine;
 using UnityEngine.EventSystems;
 
@@ -11,6 +12,20 @@ public class Hideout : MonoBehaviour
 
     // Next to the character, looking at the camera.
     private static readonly Vector3 prisonerSpot = new Vector3(-1.95f, 0.045f, -7.6f);
+
+    // In the order of the side jobs in LocationCatalog.
+    private static readonly string[] thanks =
+    {
+        "My night light! I'll switch off their cameras for a while.",
+        "We talked. He paid. Now learn to walk like a raptor!",
+        "My lucky hat! I'll keep the cops busy a bit longer."
+    };
+
+    private static readonly string[] smallTalk =
+    {
+        "Orange is my colour.", "Got a job for me?", "The sofa is comfy. Too comfy.", "I miss the prison soup. No, I don't.",
+        "Pick a pin, any pin!", "I polished the van. With your shirt."
+    };
 
     private MainMenuManager menu;
     private MapBoard map;
@@ -63,6 +78,27 @@ public class Hideout : MonoBehaviour
             collider.radius = 0.4f;
 
             crewPanel = CrewPanel.Create(menu, ui);
+            StartCoroutine(Chat());
+        }
+    }
+
+    // Fingers thanks for a side job first, and otherwise just talks a bit.
+    private IEnumerator Chat()
+    {
+        yield return new WaitForSeconds(1.2f);
+
+        if (LocationProgress.JustRewarded >= 0)
+        {
+            Speech.Say(crew.transform, thanks[LocationProgress.JustRewarded - LocationCatalog.MainPlaces], 5f);
+            LocationProgress.JustRewarded = -1;
+        }
+
+        while (true)
+        {
+            yield return new WaitForSeconds(Random.Range(9f, 16f));
+
+            if (crew.activeInHierarchy)
+                Speech.Say(crew.transform, BanterLines.Pick(smallTalk), 3f);
         }
     }
 

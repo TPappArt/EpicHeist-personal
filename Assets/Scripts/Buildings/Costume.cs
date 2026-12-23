@@ -8,10 +8,17 @@ public static class Costume
     // Middle of the head bone on the player, in the pose the cap was modelled on.
     private static readonly Vector3 headBone = new Vector3(-0.005f, 1.39f, -0.019f);
 
-    /// <summary>Turns a sleepwalker into a night guard: dark uniform and a cap.</summary>
-    public static void MakeGuard(Transform guard)
+    /// <summary>Turns a sleepwalker into a night guard, a gangster or a worker, with something on the head.</summary>
+    public static void MakeGuard(Transform guard, GuardLook look)
     {
-        Material uniform = ModelLibrary.Paint(new Color32(44, 62, 102, 255));
+        if (look == GuardLook.Old)
+            return;
+
+        Color32 clothes = look == GuardLook.Uniform ? new Color32(44, 62, 102, 255)
+            : look == GuardLook.Gang ? new Color32(66, 38, 66, 255) : new Color32(240, 128, 44, 255);
+        string headgear = look == GuardLook.Uniform ? "guard_cap" : look == GuardLook.Gang ? "gang_hat" : "hard_hat";
+
+        Material uniform = ModelLibrary.Paint(clothes);
         Material belt = ModelLibrary.Paint(new Color32(38, 42, 51, 255));
 
         Recolor(guard.Find("SandmanRobe"), uniform, belt);
@@ -31,7 +38,7 @@ public static class Costume
         Quaternion upright = Quaternion.Euler(90f, 0f, 0f);
         const float size = 1.12f;
 
-        Transform cap = ModelLibrary.Prop("guard_cap", head).transform;
+        Transform cap = ModelLibrary.Prop(headgear, head).transform;
         cap.localRotation = upright;
         cap.localScale = Vector3.one * size;
         cap.localPosition = upright * -headBone * size;

@@ -18,9 +18,20 @@ public static class LevelCatalog
     public const int Bank = 15;
     public const int Prison = 16;
     public const int Castle = 17;
+    public const int PowerPlant = 30;
+    public const int Museum = 31;
+    public const int PoliceStation = 32;
 
     /// <summary>File names in Resources/Buildings, starting with the level after LastRegularLevel.</summary>
-    private static readonly string[] buildings = { "Bank", "Prison", "Castle" };
+    private static readonly string[] buildings = 
+    {
+        "Bank", "Prison", "Castle",
+        "Flat2B", "Laundry", "Penthouse",
+        "Grocery", "MusicShop", "JewelleryStore",
+        "Startup", "LawFirm", "Headquarters",
+        "BikerGarage", "Casino", "BigTuna",
+        "PowerPlant", "Museum", "PoliceStation"
+    };
 
     public class Goal
     {

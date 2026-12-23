@@ -30,8 +30,23 @@ public static class LootCatalog
         { 38, Drag("chest", 800, ValuableObject.Size.L) },
         { 39, Carry("vase", 240, ValuableObject.Size.S) },
         { 41, Carry("grandma", 1000, ValuableObject.Size.S) },
-        { 42, new Item { Name = "crown", Worth = 500, Type = ValuableObject.ValuableType.Pickable, Size = ValuableObject.Size.S } },
-        { 43, Carry("candelabra", 200, ValuableObject.Size.S) }
+        { 42, Pocket("crown", 500) },
+        { 43, Carry("candelabra", 200, ValuableObject.Size.S) },
+        { 44, Carry("guitar", 260, ValuableObject.Size.S) },
+        { 45, Pocket("diamond", 900) },
+        { 46, Drag("arcade", 450, ValuableObject.Size.XL) },
+        { 47, Drag("server", 420, ValuableObject.Size.L) },
+        { 48, Carry("laptop", 220, ValuableObject.Size.S) },
+        { 49, Carry("gold_statue", 700, ValuableObject.Size.L) },
+        { 50, Carry("briefcase", 320, ValuableObject.Size.S) },
+        { 51, Drag("motorbike", 800, ValuableObject.Size.XL) },
+        { 52, Carry("glow_rod", 600, ValuableObject.Size.M) },
+        { 53, Carry("dino_skull", 700, ValuableObject.Size.L) },
+        { 54, Pocket("lucky_hat", 50) },
+        { 55, Carry("cheese", 130, ValuableObject.Size.M) },
+        { 56, Carry("gnome", 90, ValuableObject.Size.S) },
+        { 57, Drag("aquarium", 500, ValuableObject.Size.L) },
+        { 58, Drag("roulette", 600, ValuableObject.Size.XL) }
     };
 
     public static bool Has(int index)
@@ -47,6 +62,11 @@ public static class LootCatalog
     public static Sprite LoadIcon(int index)
     {
         return Resources.Load<Sprite>("LootIcons/" + items[index].Name);
+    }
+
+    private static Item Pocket(string name, int worth)
+    {
+        return new Item { Name = name, Worth = worth, Type = ValuableObject.ValuableType.Pickable, Size = ValuableObject.Size.S };
     }
 
     private static Item Carry(string name, int worth, ValuableObject.Size size)

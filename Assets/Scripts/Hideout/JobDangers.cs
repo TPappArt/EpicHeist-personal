@@ -23,7 +23,7 @@ public static class JobDangers
             found.Add(count + " " + name + (count > 1 ? "s" : ""));
     }
 
-    private static void Count(int job, out int guards, out int cameras, out int sensors)
+    public static void Count(int job, out int guards, out int cameras, out int sensors)
     {
         guards = cameras = sensors = 0;
 

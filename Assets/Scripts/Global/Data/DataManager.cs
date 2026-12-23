@@ -62,10 +62,12 @@ public class DataManager : MonoBehaviour
         public int[] CharacterLockedShoes = new int[5];
         public int CurrentOutfitToUnlock = 0;
         //Places on the map
-        public int HasLocations = 0; // 1 once the fields below are in use
+        public int HasLocations = 0; // Which map the fields below belong to, see LocationProgress
         public int CurrentJob = 0;
         public int[] JobWins = new int[0]; // Times each level was won
         public int[] LocationTake = new int[0]; // Money taken from each place
+        public int[] OpenPlaces = new int[0]; // 1 for places that were open on the first map
+        public int HintsShown = 0; // One bit for each hint about guards, cameras and sensors
         //The prisoner
         public int CrewFreed = 0;
         public int CrewSkills = 0; // One bit for each Crew.Skill

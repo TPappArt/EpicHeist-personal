@@ -144,6 +144,8 @@ public class MotionDetectorTrigger : MonoBehaviour
 
     private void OnPlayerDetected()
     {
+        // Switching the trigger off does not report the player leaving it.
+        OnPlayerExitTrigger();
         sightMeshRenderer.material = sightMaterialRed;
         triggerCollider.enabled = false;
     }

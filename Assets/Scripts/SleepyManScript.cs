@@ -23,6 +23,9 @@ public class SleepyManScript : MonoBehaviour
     /// <summary>Set for guards in buildings. Others use the level's own path.</summary>
     [HideInInspector] public Vector3[] OwnPath;
 
+    /// <summary>Who this is. The old man of the original levels, unless a building says otherwise.</summary>
+    [HideInInspector] public GuardLook Look = GuardLook.Old;
+
     /// <summary>The points this guard walks between, once it has started.</summary>
     public Vector3[] Path { get { return allPoints; } }
 

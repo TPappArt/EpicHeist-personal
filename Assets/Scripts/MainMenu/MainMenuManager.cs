@@ -100,6 +100,7 @@ public class MainMenuManager : MonoBehaviour
         OnUpdateUpgradeVanPriceText();
 
         Image panel = shopUiPanelScript.transform.Find("ClothesListObj/ClothesList").GetComponent<Image>();
+        Speech.Create(playButton.transform.parent, Camera.main);
         hideout = Hideout.Create(this, new MenuUi(playButton.transform.parent, heistLevelText, playButton, panel));
         MenuUi.SetLabel(playButton, "Pick a job");
 
@@ -159,7 +160,7 @@ public class MainMenuManager : MonoBehaviour
     {
         int opened = LocationProgress.JustOpened;
         MenuUi.Fit(heistLevelText, heistLevelText.fontSize);
-        heistLevelText.text = opened >= 0 ? "New on the map:\n" + LocationCatalog.All[opened].Name : "The Hideout";
+        heistLevelText.text = opened >= 0 ? (LocationCatalog.All[opened].IsSideJob ? Crew.Name + " needs a favour:\n" : "New on the map:\n") + LocationCatalog.All[opened].Name : "The Hideout";
     }
 
     /// <summary>Hides everything of the menu but the money and the settings, for the map.</summary>

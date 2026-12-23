@@ -4,6 +4,9 @@ using UnityEngine;
 
 public class SurveillanceCameraTrigger : MonoBehaviour
 {
+    // How much of the original floor area guards and cameras watch.
+    private const float viewArea = 0.98f;
+
     [SerializeField] private MeshRenderer[] allMeshRenderers;
     [SerializeField] private Material[] allMeshMaterialsRed;
 
@@ -20,12 +23,35 @@ public class SurveillanceCameraTrigger : MonoBehaviour
         }
 
         triggerCollider = GetComponent<Collider>();
+        transform.localScale *= Mathf.Sqrt(viewArea);
     }
 
     private void Start()
     {
         GameManager.OnCameraAndMotionAlerted += OnPlayerDetected;
         GameManager.OnReviveEvent += OnRevive;
+
+        bool isGuard = GetComponentInParent<SleepyManScript>() != null;
+
+        if (!isGuard && Crew.CameraRest > 0f)
+            StartCoroutine(Rest(Crew.CameraRest));
+    }
+
+    // Fingers and the fuses: the camera sees nothing until the power is back.
+    private IEnumerator Rest(float seconds)
+    {
+        Vector3 size = transform.localScale;
+        transform.localScale = Vector3.zero;
+
+        while (seconds > 0f)
+        {
+            if (GameManager.Instance.IsInGameplay)
+                seconds -= Time.deltaTime;
+
+            yield return null;
+        }
+
+        transform.localScale = size;
     }
 
     private void OnTriggerEnter(Collider other)

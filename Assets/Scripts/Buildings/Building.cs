@@ -71,6 +71,7 @@ public class Building : MonoBehaviour
         List<LevelCatalog.Goal> goals = new List<LevelCatalog.Goal>();
         List<LevelCatalog.Goal> laterGoals = new List<LevelCatalog.Goal>();
         bool prisonerIsGone = Crew.IsFree;
+        GuardLook look = GuardLook.Uniform;
         AddStorey(0);
 
         foreach (BuildingFile.Line line in BuildingFile.Read(name))
@@ -103,7 +104,10 @@ public class Building : MonoBehaviour
                     PlaceCamera(line, storey);
                     break;
                 case "guard":
-                    PlaceGuard(line, storey);
+                    PlaceGuard(line, look, storey);
+                    break;
+                case "look":
+                    look = (GuardLook)Enum.Parse(typeof(GuardLook), line.Text(0), true);
                     break;
                 case "stairs":
                     Stairs.Create(line.Vector(0), storey);
@@ -255,7 +259,7 @@ public class Building : MonoBehaviour
         script.transform.localRotation = Quaternion.Euler(script.transform.localEulerAngles.x, line.Float(3), 0f);
     }
 
-    private static void PlaceGuard(BuildingFile.Line line, Transform storey)
+    private static void PlaceGuard(BuildingFile.Line line, GuardLook look, Transform storey)
     {
         GameObject original = LevelPieces.Find("SleepyMan");
 
@@ -269,8 +273,10 @@ public class Building : MonoBehaviour
 
         GameObject guard = Instantiate(original, path[0], original.transform.rotation, storey);
         guard.name = "Guard";
-        guard.GetComponent<SleepyManScript>().OwnPath = path;
-        Costume.MakeGuard(guard.transform);
+        SleepyManScript script = guard.GetComponent<SleepyManScript>();
+        script.OwnPath = path;
+        script.Look = look;
+        Costume.MakeGuard(guard.transform, look);
     }
 
     #endregion

@@ -68,7 +68,7 @@ item 4 1.1 0.2 0.3 0
 key 4.3 0 2.9
 coffee 4.4 0 -1
 guard -9.2 0 -3.1 4.2 0 -3.1
-guard -1 0 4 -1 0 1.5 -3.4 0 1.5
+guard -1 0 3.6 -1 0 1.5 -3.4 0 1.5
 camera 4.6 0 -5.6 235 290
 escape 18
 opening Break out

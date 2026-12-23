@@ -84,6 +84,10 @@ public class GameManager : MonoBehaviour
 
     private int currentObjCount = 0;
     private float slowDownTimeUpgrade = 0f;
+    private Coroutine bonusTimeCo;
+
+    // Every character upgrade lets the player make this much more noise.
+    private const float silencePerUpgrade = 0.05f;
 
     //currency anim
     private float gatheredCurrencyCounter = 0;
@@ -139,7 +143,7 @@ public class GameManager : MonoBehaviour
         else
             vanMaxObjCapacity = 2;
 
-        slowDownTimeUpgrade = 1f + (float)DataManager.Instance.RequestCharacterLevelUpgradeIndex() / 40f;
+        slowDownTimeUpgrade = 1f + DataManager.Instance.RequestCharacterLevelUpgradeIndex() * silencePerUpgrade + Crew.ExtraSilence;
 
         UpdateCurrency(0);
 
@@ -154,6 +158,8 @@ public class GameManager : MonoBehaviour
         else
             Instantiate(Resources.Load(ConstantStrings.LevelPathString + (levelIndex + 1).ToString()));
 
+        TimeTillCopsArrive += Crew.ExtraEscapeTime;
+
         HideClothes();
 
         if (PreviewTools.IsCalm)
@@ -161,6 +167,9 @@ public class GameManager : MonoBehaviour
 
         if (Crew.Has(Crew.Skill.Lookout))
             GuardRoutes.Create();
+
+        Speech.Create(gameCanvasObj.transform, mainCamera);
+        gameObject.AddComponent<Banter>();
 
         ObjectivesManager.Instance.InitObjectiveManager(levelIndex);
         UpdateObjectiveAndObjCount(0, -2);
@@ -171,6 +180,12 @@ public class GameManager : MonoBehaviour
         //if(DataManager.Instance.CurrentGlobalData.LegalTermsAccepted == 0)
         //    consentCanvasObj.SetActive(true);
     }
+
+    /// <summary>True from the first step until the van leaves or the cops win.</summary>
+    public bool IsInGameplay { get { return isInGameplay; } }
+
+    /// <summary>How close the cops are to being called, 0 to 1.</summary>
+    public float NoiseLevel { get { return copsArrivingCo ? 1f : gameplayTimer / TimeTillCopsCall; } }
 
     private void LoadBuilding()
     {
@@ -400,6 +415,18 @@ public class GameManager : MonoBehaviour
 
     public void OnCopsArriving()
     {
+        // The alarm goes off once. A motion sensor that was already counting used to set it off
+        // again, which put the time back and made the bar climb instead of running out.
+        if (!isInGameplay || copsArrivingCo || CopsArrivingTimer)
+            return;
+
+        if (bonusTimeCo != null)
+        {
+            StopCoroutine(bonusTimeCo);
+            bonusTimeCo = null;
+            applyingBonusTime = false;
+        }
+
         MMVibrationManager.ContinuousHaptic(0.5f, 0.5f, 0.5f, HapticTypes.MediumImpact);
 
         gameplayTimer = 0;
@@ -653,7 +680,10 @@ public class GameManager : MonoBehaviour
             return;
         }
 
-        StartCoroutine(ApplyBonusTimeCo(gameplayTimer - value));
+        if (bonusTimeCo != null)
+            StopCoroutine(bonusTimeCo);
+
+        bonusTimeCo = StartCoroutine(ApplyBonusTimeCo(gameplayTimer - value));
     }
 
     private IEnumerator ApplyBonusTimeCo(float totalValue)
@@ -664,7 +694,8 @@ public class GameManager : MonoBehaviour
         float initialGameplayTimer = gameplayTimer;
         float transParameter = 0f;
 
-        while (gameplayTimer > totalValue)
+        // Noise made meanwhile adds to the timer, so go by the animation and not by the timer.
+        while (transParameter < 1f)
         {
             transParameter += Time.deltaTime * 2f;
             gameplayTimer = Mathf.Lerp(initialGameplayTimer, totalValue, transParameter);

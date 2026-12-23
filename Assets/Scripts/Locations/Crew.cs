@@ -24,6 +24,19 @@ public static class Crew
         new Upgrade { Skill = Skill.Driver, Title = "Getaway driver", Text = "Saves you once per job when the cops arrive.", Price = 1000 }
     };
 
+    // Seconds without cameras, extra silence and extra seconds until the cops arrive, in
+    // return for the side jobs. LocationCatalog describes them to the player.
+    private const float cameraRest = 20f, raptorWalk = 0.2f, hatTime = 6f;
+
+    public static float CameraRest { get { return Did(LevelCatalog.PowerPlant) ? cameraRest : 0f; } }
+    public static float ExtraSilence { get { return Did(LevelCatalog.Museum) ? raptorWalk : 0f; } }
+    public static float ExtraEscapeTime { get { return Did(LevelCatalog.PoliceStation) ? hatTime : 0f; } }
+
+    private static bool Did(int sideJob)
+    {
+        return IsFree && Data.JobWins[sideJob] > 0;
+    }
+
     private static DataManager.GlobalData Data { get { return DataManager.Instance.CurrentGlobalData; } }
 
     public static bool IsFree { get { return Data.CrewFreed == 1; } }

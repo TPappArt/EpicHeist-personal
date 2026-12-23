@@ -7,6 +7,7 @@ Seen on screen: -z is up-left (away from the van), +x is down-left. The van stan
 (-5, 8.3) and the front door is the gap in the wall at z = 5 between x = -6.1 and -3.9.
 Models face +z; turn them 90 to face +x.
 """
+import functools
 import glob
 import math
 import os
@@ -15,6 +16,7 @@ import sys
 
 import numpy as np
 
+import city_buildings
 import kit
 import props
 
@@ -36,14 +38,23 @@ def original_items():
 
 ITEMS = original_items()
 LOOT = dict(gold_stack=(.6, .33, .42), money_bag=(.5, .57, .5), trophy=(.36, .55, .25), evidence=(.53, .45, .4), armour=(.6, 1.4, .45),
-            throne=(.8, 1.4, .8), chest=(.8, .55, .5), vase=(.4, .64, .4), candelabra=(.42, .75, .26), grandma=(.8, .9, .2), crown=(.3, .2, .3))
-LOOT_ID = dict(gold_stack=32, money_bag=33, trophy=34, evidence=35, armour=36, throne=37, chest=38, vase=39, grandma=41, crown=42, candelabra=43)
+            throne=(.8, 1.4, .8), chest=(.8, .55, .5), vase=(.4, .64, .4), candelabra=(.42, .75, .26), grandma=(.8, .9, .2), crown=(.3, .2, .3), guitar=(.46, 1.1, .3), diamond=(.32, .4, .32), arcade=(.72, 1.78, .74), server=(.7, 1.6, .74), laptop=(.42, .32, .34),
+            gold_statue=(.55, 1.08, .42), briefcase=(.52, .42, .2), motorbike=(.7, 1.0, 1.7), glow_rod=(.44, .84, .44), dino_skull=(.7, .8, .6), lucky_hat=(.5, .24, .5), cheese=(.5, .16, .5),
+            gnome=(.36, .78, .34), aquarium=(1.1, 1.04, .5), roulette=(1.7, .85, .85))
+LOOT_ID = dict(gold_stack=32, money_bag=33, trophy=34, evidence=35, armour=36, throne=37, chest=38, vase=39, grandma=41, crown=42, candelabra=43,
+               guitar=44, diamond=45, arcade=46, server=47, laptop=48, gold_statue=49, briefcase=50, motorbike=51, glow_rod=52, dino_skull=53, lucky_hat=54, cheese=55, gnome=56, aquarium=57, roulette=58)
 PRISONER = 40
 # These original models look towards -z.
 BACKWARDS = {0, 2, 3, 9, 12, 15, 17, 19, 23, 26, 27}
 SOLID = dict(teller=(2.0, 1.0, .6), deposit_boxes=(1.8, 1.5, .4), rope_stand=(1.2, .9, .25), gold_pile=(1.4, .5, .8), bunk=(.95, 1.2, 1.8), toilet=(.4, .8, .6),
              banner=None, fireplace=(1.75, 1.2, .6), royal_bed=(1.5, 1.0, 1.95), pedestal=(.42, .82, .42), bookshelf=(1.35, 1.5, .36), cell_bars=None, vault_frame=None, battlement=(.5, .5, .3),
-             workbench=(2.2, .9, .75), barrel=(.56, .84, .56), sofa=(1.8, .9, .75))
+             workbench=(2.2, .9, .75), barrel=(.56, .84, .56), sofa=(1.8, .9, .75), spool_table=(1.0, .5, 1.0), shelves=(1.5, 1.8, .5), tyres=(.8, .8, .8),
+             plant=(.4, .8, .4), single_bed=(1.0, .7, 1.95), bathtub=(.85, .6, 1.7), kitchen=(2.0, .86, .64), washer=(.65, .85, .64), bicycle=(.35, 1.0, 1.55), mailboxes=(1.3, 1.2, .25),
+             shop_shelf=(1.75, 1.38, .56), freezer=(1.8, .85, .82), fruit_stand=(1.6, .9, .85), glass_case=(1.55, .97, .64), record_rack=(1.5, .8, .7), drum_kit=(1.35, 1.0, 1.1), vending=(.85, 1.75, .7),
+             cubicle=(1.76, 1.1, .8), water_cooler=(.4, 1.3, .4), meeting_table=(3.0, 1.0, 2.0), reception=(2.4, 1.0, .7), elevator=(1.7, 1.85, .2), whiteboard=(1.7, 1.6, .4), globe=(.7, 1.1, .7),
+             pool_table=(2.0, .8, 1.1), slot_machine=(.62, 1.5, .6), bar_counter=(2.45, 1.1, .6), crates=(1.25, 1.1, .7), crystal_table=(.9, 1.0, .9), reactor=(2.0, 2.0, 2.0), control_panel=(2.0, 1.5, .56),
+             pipes=(2.4, 1.4, .35), hazard_barrel=(.56, .86, .56), turbine=(2.2, 1.3, 1.0), dino=(3.2, 1.2, 1.1), sarcophagus=(.68, 1.8, .46), museum_sign=(.4, .95, .3), lockers=(1.5, 1.6, .48),
+             wanted_board=(1.7, 1.6, .15), column=(.5, 1.7, .5), neon_note=None, neon_gem=None, neon_star=None, shark=None, dance_floor=None)
 
 
 class Building:
@@ -103,6 +114,17 @@ class Building:
 
     def guard(self, *points):
         self.put('guard', *[v for x, z in points for v in (x, self.y, z)])
+
+    def guard_as(self, look, *points):
+        self.look(look)
+        self.guard(*points)
+
+    def look(self, name):
+        """What the guards after this wear: old, uniform, gang or worker. See Costume.cs."""
+        self.put('look', name)
+
+    def escape(self, seconds):
+        self.put('escape', seconds)
 
     def stairs(self, x, z):
         """Up from the floor in use. Climbs towards -z: 3 long, 1.2 wide."""
@@ -189,10 +211,10 @@ def bank():
     b.loot('money_bag', -9.4, -5.6)
     b.cash(-5.0, -5.5)
     # Security
-    b.item(26, -1.4, -9.5)
-    b.item(7, 2.9, -7.6)
+    b.item(26, -1.2, -9.5)
+    b.item(7, 3.3, -7.6)
     b.item(2, 4.3, -5.4, -90)
-    b.item(9, -2.6, -9.2)
+    b.item(9, -3.0, -9.2, 0)
     b.loot('evidence', 3.9, -9.3)
     b.coffee(-3.4, -5.4)
     b.guard((1.7, -8.6), (1.7, -2.4), (-8.4, -2.4))
@@ -259,7 +281,7 @@ def prison():
     b.put('key', 4.3, 0.0, 2.9)
     b.coffee(4.4, -1.0)
     b.guard((-9.2, -3.1), (4.2, -3.1))
-    b.guard((-1.0, 4.0), (-1.0, 1.5), (-3.4, 1.5))
+    b.guard((-1.0, 3.6), (-1.0, 1.5), (-3.4, 1.5))
     b.camera(4.6, -5.6, 235, 290)
     b.put('escape', 18)
     b.put('opening', 'Break out')
@@ -302,7 +324,7 @@ def castle():
     # Kitchen and trophy room
     b.item(12, 1.0, -8.3)
     b.item(3, 4.4, -8.4)
-    b.item(7, 2.8, -6.0)
+    b.item(7, 3.8, -6.0)
     b.item(25, 1.0, -4.1)
     b.prop('bookshelf', 3.6, -3.05)
     b.item(24, 4.4, 1.6, -90)
@@ -411,17 +433,24 @@ def hideout():
     return b
 
 
-BUILDINGS = dict(bank=bank, prison=prison, castle=castle, hideout=hideout)
+def city(name):
+    furnish, wall, floor = city_buildings.CITY[name]
+    b = Building(name, wall, floor)
+    furnish(b)
+    return b
+
+
+BUILDINGS = dict(bank=bank, prison=prison, castle=castle, hideout=hideout, **{n: functools.partial(city, n) for n in city_buildings.CITY})
 
 
 def preview(b, path, floors=(0,), center=(-2.5, -2), size=19, menu=False):
     import render as r
     r.reset()
+    now = 0
     for line in b.lines:
         a = line.split()
         if a[0] == 'floor':
             now = int(a[1])
-        now = locals().get('now', 0)
         if now not in floors:
             continue
         n = lambda i: float(a[i])
@@ -466,12 +495,10 @@ if __name__ == '__main__':
     for n, f in BUILDINGS.items():
         b = f()
         b.save()
-        if len(sys.argv) > 1 and (len(sys.argv) < 3 or n in sys.argv[2]):
+        if len(sys.argv) > 1 and (len(sys.argv) < 3 or n in sys.argv[2:]):
             if n == 'hideout':
                 preview(b, sys.argv[1] + n + '.png', menu=True)
-            elif n == 'castle':
-                preview(b, sys.argv[1] + 'castle0.png', (0,))
-                preview(b, sys.argv[1] + 'castle1.png', (0, 1))
-                preview(b, sys.argv[1] + 'castle2.png', (0, 1, 2))
             else:
-                preview(b, sys.argv[1] + n + '.png')
+                floors = 1 + sum(line.startswith('floor') for line in b.lines)
+                for i in range(floors):
+                    preview(b, '%s%s%s.png' % (sys.argv[1], n, i if floors > 1 else ''), range(i + 1))

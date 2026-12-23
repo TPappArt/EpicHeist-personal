@@ -50,7 +50,11 @@ public class SurveillanceCameraScript : MonoBehaviour
 
     private void OnRevive()
     {
-        //rotationCo = StartCoroutine(Rotate());
+        // Back to work, from wherever the camera was looking.
+        StopAllCoroutines();
+        enabled = true;
+        rotationParameter = 0f;
+        rotationCo = StartCoroutine(Rotate());
     }
 
     private IEnumerator RotateToInitialPos()
