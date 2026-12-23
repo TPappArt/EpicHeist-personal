@@ -43,8 +43,8 @@ public static class LootCatalog
         { 52, Carry("glow_rod", 600, ValuableObject.Size.M) },
         { 53, Carry("dino_skull", 700, ValuableObject.Size.L) },
         { 54, Pocket("lucky_hat", 50) },
-        { 55, Carry("cheese", 130, ValuableObject.Size.M) },
-        { 56, Carry("gnome", 90, ValuableObject.Size.S) },
+        { 55, Carry("cheese", 220, ValuableObject.Size.M) },
+        { 56, Carry("gnome", 240, ValuableObject.Size.S) },
         { 57, Drag("aquarium", 500, ValuableObject.Size.L) },
         { 58, Drag("roulette", 600, ValuableObject.Size.XL) }
     };
