@@ -20,6 +20,8 @@ public class GameOverPopupManager : MonoBehaviour
     [SerializeField] private RecenterItemClass[] allRecenterItems;
 
     private CanvasGroup windowCanvasGroup;
+    // One second chance per job. Fingers can add one of his own, see GameManager.
+    private bool reviveUsed;
 
     private void Awake()
     {
@@ -33,6 +35,10 @@ public class GameOverPopupManager : MonoBehaviour
 
         reviveWithAdButton.onClick.AddListener(() => {
 
+            if (reviveUsed)
+                return;
+
+            reviveUsed = true;
             GameManager.Instance.OnPlayerRevive();
 
         });
@@ -68,6 +74,15 @@ public class GameOverPopupManager : MonoBehaviour
                 allRecenterItems[i].RectTrans.anchoredPosition = allRecenterItems[i].NewPos;
             else
                 allRecenterItems[i].RectTrans.anchoredPosition = allRecenterItems[i].InitialPos;
+        }
+
+        if (toggle && reviveUsed)
+        {
+            reviveWithAdButton.gameObject.SetActive(false);
+
+            // The button that is left moves to the middle.
+            RectTransform lose = (RectTransform)loseProgressButton.transform;
+            lose.anchoredPosition = new Vector2(0f, lose.anchoredPosition.y);
         }
 
         if(noMoreSpaceInVan)
