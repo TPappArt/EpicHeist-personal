@@ -375,7 +375,7 @@ PANELS = dict(
 YELLOW, COMIC_RED = '#FFD93B', '#E8262F'
 WORDS = dict(
     fake_got=('left', 'I bought her back!\nOnly 500!', 24), fake_day=('caption', 'Vinnie has great news.', 24),
-    fake_wet=('right', '...the paint\nis still wet.', 23), fake_drip=('sound', 'DRIP', 34, '#FFFFFF'),
+    fake_wet=('left', '...the paint\nis still wet.', 23), fake_drip=('sound', 'DRIP', 34, '#FFFFFF'),
     fake_ha=('sound', 'HA HA HA!', 56, YELLOW), fake_sal=('caption', 'Big Sal never sells.\nBig Sal cheats.', 26),
     fing_night=('caption', 'Riverside Prison, 3 AM.', 24), fing_tip=('sound', 'tip toe tip toe', 26, '#FFFFFF'),
     fing_came=('left', 'You came!\nWith snacks?', 24), fing_van=('right', 'With a van.', 26),
@@ -385,7 +385,7 @@ WORDS = dict(
     deed_year=('caption', 'Many years ago...', 24), deed_flush=('left', 'Royal flush,\nSalvatore.', 24), deed_bet=('right', 'I bet my castle!', 22),
     deed_no=('burst', 'MY CASTLE?!', 28), deed_hid=('caption', 'So Grandma hid the deed where\nnobody looks: behind her painting.', 24),
     castle_here=('caption', "Big Sal's castle.\nGrandma's castle, really.", 26), castle_floors=('left', 'Three floors.', 23), castle_ready=('right', 'One Grandma.\nLet\'s go.', 23),
-    end_stop=('burst', 'STOP! \u00d7@\u00a3&!', 32), end_run=('left', 'Got her!', 26), end_mine=('left', 'MY castle,\nSalvatore.', 25),
+    end_stop=('burst', 'STOP! \u00d7@\u00a3&!', 32), end_run=('left', 'Got her!', 26), end_mine=('caption', '"MY castle,\nSalvatore."', 24),
     end_dish=('caption', 'Sal works\nhere now.', 24), end_end=('sound', 'THE END', 58, YELLOW), end_friday=('caption', 'Vinnie has a new card game on Friday.\nBetter keep the van warm.', 23))
 
 

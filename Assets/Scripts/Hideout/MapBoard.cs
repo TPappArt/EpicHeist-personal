@@ -94,7 +94,7 @@ public class MapBoard : MonoBehaviour
         }
     }
 
-    // Three stars over the pin, for the whole place.
+    // Three stars under the name of the place, on the same strip of paper.
     private static void BuildStars(Transform pin, int location)
     {
         int rating = Stars.RatingOfPlace(location);
@@ -104,9 +104,9 @@ public class MapBoard : MonoBehaviour
             SpriteRenderer star = new GameObject("Star").AddComponent<SpriteRenderer>();
             star.sprite = Stars.Picture(i < rating);
             star.transform.SetParent(pin, false);
-            star.transform.localPosition = new Vector3((1 - i) * 0.125f, i == 1 ? 0.27f : 0.25f, 0.02f);
+            star.transform.localPosition = new Vector3((1 - i) * 0.11f, -0.292f, 0.012f);
             star.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
-            star.transform.localScale = Vector3.one * (0.14f / star.sprite.bounds.size.x);
+            star.transform.localScale = Vector3.one * (0.1f / star.sprite.bounds.size.x);
         }
     }
 
@@ -123,7 +123,7 @@ public class MapBoard : MonoBehaviour
         area.radius = 0.24f;
 
         // The name sits on a strip of paper under the pin.
-        GameObject strip = ModelLibrary.Box(pin.transform, new Vector3(0f, -0.235f, 0f), new Vector3(isOpen ? 0.62f : 0.24f, 0.13f, 0.012f),
+        GameObject strip = ModelLibrary.Box(pin.transform, new Vector3(0f, isOpen ? -0.35f : -0.235f, 0f), new Vector3(isOpen ? 0.6f : 0.24f, isOpen ? 0.23f : 0.13f, 0.012f),
             isOpen ? new Color32(255, 255, 255, 255) : new Color32(190, 194, 200, 255), false);
         strip.name = "Label";
 
@@ -151,15 +151,15 @@ public class MapBoard : MonoBehaviour
         RectTransform group = ui.Group("MapScreen");
         screen = group.gameObject;
 
-        ui.Text(group, new Vector2(0.5f, 1f), new Vector2(0f, -72f), new Vector2(320f, 50f), 36f, MenuUi.Yellow).text = "The Road to Big Sal";
-        starTotal = ui.Text(group, new Vector2(0.5f, 1f), new Vector2(18f, -116f), new Vector2(160f, 34f), 26f, Color.white);
+        ui.Text(group, new Vector2(0.5f, 1f), new Vector2(42f, -57f), new Vector2(300f, 44f), 30f, MenuUi.Yellow).text = "The Road to Big Sal";
+        starTotal = ui.Text(group, new Vector2(0.5f, 1f), new Vector2(60f, -98f), new Vector2(160f, 34f), 26f, Color.white);
 
         Image star = new GameObject("Star", typeof(RectTransform)).AddComponent<Image>();
         star.sprite = Stars.Picture(true);
         star.raycastTarget = false;
         star.rectTransform.SetParent(group, false);
         star.rectTransform.anchorMin = star.rectTransform.anchorMax = new Vector2(0.5f, 1f);
-        star.rectTransform.anchoredPosition = new Vector2(-62f, -115f);
+        star.rectTransform.anchoredPosition = new Vector2(-20f, -97f);
         star.rectTransform.sizeDelta = new Vector2(34f, 34f);
 
         RectTransform panel = ui.Panel(group, new Vector2(0.5f, 0f), new Vector2(0f, 236f), new Vector2(430f, 262f));
@@ -248,7 +248,7 @@ public class MapBoard : MonoBehaviour
         // The chosen pin bounces.
         for (int i = 0; i < pins.Count; ++i)
         {
-            float size = IsOpen && i == selected ? 1.35f + Mathf.Sin(Time.time * 6f) * 0.08f : 1.15f;
+            float size = IsOpen && i == selected ? 1.2f + Mathf.Sin(Time.time * 6f) * 0.06f : 1f;
             pins[i].transform.localScale = Vector3.one * size;
         }
     }

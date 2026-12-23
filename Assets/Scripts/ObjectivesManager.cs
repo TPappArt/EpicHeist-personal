@@ -38,7 +38,7 @@ public class ObjectivesManager : MonoBehaviour
 
     // Room in the text for a picture of what is wanted. The letters are not seen.
     private const string pictureRoom = "<nobr><link=\"{0}\"><alpha=#00>MM<alpha=#FF></link> ";
-    private const float pictureSize = 40f;
+    private const float pictureSize = 32f;
     private readonly List<Image> pictures = new List<Image>();
     private int[] pictureItems = new int[0];
 
@@ -109,13 +109,13 @@ public class ObjectivesManager : MonoBehaviour
 
         foreach (int item in pictureItems)
         {
-            Image picture = new GameObject("GoalPicture", typeof(RectTransform)).AddComponent<Image>();
+            // A white frame like the one around the pictures of the first levels.
+            Image frame = AddImage("GoalPicture", objectiveText.transform, pictureSize);
+            frame.gameObject.SetActive(false);
+
+            Image picture = AddImage("Picture", frame.transform, pictureSize - 3f);
             picture.sprite = PictureOf(item);
             picture.preserveAspect = true;
-            picture.raycastTarget = false;
-            picture.rectTransform.SetParent(objectiveText.transform, false);
-            picture.rectTransform.sizeDelta = Vector2.one * pictureSize;
-            picture.gameObject.SetActive(false);
             pictures.Add(picture);
         }
 
@@ -124,6 +124,15 @@ public class ObjectivesManager : MonoBehaviour
             if (pictures[i].sprite != null)
                 currentObjective.AllObjTextInOrder[i] = string.Format(pictureRoom, i) + goals[i].Text;
         }
+    }
+
+    private static Image AddImage(string name, Transform parent, float size)
+    {
+        Image image = new GameObject(name, typeof(RectTransform)).AddComponent<Image>();
+        image.raycastTarget = false;
+        image.rectTransform.SetParent(parent, false);
+        image.rectTransform.sizeDelta = Vector2.one * size;
+        return image;
     }
 
     private static Sprite PictureOf(int item)
@@ -143,7 +152,7 @@ public class ObjectivesManager : MonoBehaviour
         TMP_TextInfo info = objectiveText.textInfo;
 
         foreach (Image picture in pictures)
-            picture.gameObject.SetActive(false);
+            picture.transform.parent.gameObject.SetActive(false);
 
         for (int i = 0; i < info.linkCount; ++i)
         {
@@ -156,8 +165,9 @@ public class ObjectivesManager : MonoBehaviour
             TMP_CharacterInfo first = info.characterInfo[link.linkTextfirstCharacterIndex];
             TMP_CharacterInfo last = info.characterInfo[link.linkTextfirstCharacterIndex + link.linkTextLength - 1];
 
-            pictures[number].gameObject.SetActive(objectiveText.text.Contains("<link"));
-            pictures[number].transform.localPosition = (first.bottomLeft + last.topRight) / 2f;
+            Transform frame = pictures[number].transform.parent;
+            frame.gameObject.SetActive(objectiveText.text.Contains("<link"));
+            frame.localPosition = (first.bottomLeft + last.topRight) / 2f;
         }
     }
 

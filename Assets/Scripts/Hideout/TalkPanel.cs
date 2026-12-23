@@ -73,7 +73,7 @@ public class TalkPanel : MonoBehaviour
 
     private void BuildTalk(MenuUi ui, Transform root)
     {
-        RectTransform box = ui.Panel(root, new Vector2(0.5f, 0f), new Vector2(0f, 150f), new Vector2(500f, 210f));
+        RectTransform box = ui.Panel(root, new Vector2(0.5f, 0f), new Vector2(0f, 150f), new Vector2(458f, 210f));
         LetTapsThrough(box);
         talk = box.gameObject;
 
@@ -85,7 +85,7 @@ public class TalkPanel : MonoBehaviour
         rect.sizeDelta = new Vector2(170f, 170f);
 
         speaker = ui.Text(box, new Vector2(0f, 1f), new Vector2(250f, -28f), new Vector2(300f, 40f), 30f, MenuUi.Yellow);
-        line = ui.Text(box, new Vector2(0.5f, 0.5f), new Vector2(0f, -18f), new Vector2(450f, 136f), 25f, Color.white);
+        line = ui.Text(box, new Vector2(0.5f, 0.5f), new Vector2(0f, -18f), new Vector2(416f, 136f), 25f, Color.white);
         line.alignment = TextAlignmentOptions.TopLeft;
 
         TextMeshProUGUI hint = ui.Text(box, new Vector2(1f, 0f), new Vector2(-70f, 20f), new Vector2(120f, 24f), 17f, new Color(1f, 1f, 1f, 0.6f));
@@ -175,7 +175,7 @@ public class TalkPanel : MonoBehaviour
         rect.anchorMin = rect.anchorMax = new Vector2(isPlayer ? 0f : 1f, 1f);
         rect.anchoredPosition = new Vector2(isPlayer ? 88f : -88f, 72f);
         speaker.rectTransform.anchorMin = speaker.rectTransform.anchorMax = new Vector2(isPlayer ? 0f : 1f, 1f);
-        speaker.rectTransform.anchoredPosition = new Vector2(isPlayer ? 335f : -335f, -28f);
+        speaker.rectTransform.anchoredPosition = new Vector2(isPlayer ? 314f : -314f, -28f);
         speaker.alignment = isPlayer ? TextAlignmentOptions.Left : TextAlignmentOptions.Right;
 
         line.text = isThought ? "<i>" + text + "</i>" : text;

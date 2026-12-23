@@ -37,7 +37,7 @@ public class ShopPanel
     private GameObject openButton, screen;
     private readonly Row[] rows = new Row[rowsPerPage];
     private readonly Button[] shelfButtons = new Button[shelves.Length];
-    private Button moreButton;
+    private Button moreButton, closeButton;
     private TextMeshProUGUI empty, money;
     private List<Offer> offers = new List<Offer>();
     private int shelf, page;
@@ -60,7 +60,7 @@ public class ShopPanel
         ui.Fill(group, new Color(0f, 0f, 0f, 0.55f));
         Vector2 top = new Vector2(0.5f, 1f), bottom = new Vector2(0.5f, 0f);
 
-        RectTransform box = ui.Panel(group, new Vector2(0.5f, 0.5f), new Vector2(0f, 0f), new Vector2(470f, 700f));
+        RectTransform box = ui.Panel(group, new Vector2(0.5f, 0.5f), new Vector2(0f, 0f), new Vector2(458f, 700f));
         ui.Text(box, top, new Vector2(-40f, -36f), new Vector2(330f, 44f), 34f, MenuUi.Yellow).text = "Vinnie's Shop";
         money = ui.Text(box, new Vector2(1f, 1f), new Vector2(-80f, -36f), new Vector2(130f, 36f), 24f, Color.white);
 
@@ -77,7 +77,7 @@ public class ShopPanel
         empty.text = "Everything sold! Vinnie is crying. Happy tears.";
 
         moreButton = ui.Button(box, bottom, new Vector2(-90f, 40f), new Vector2(160f, 46f), "More", NextPage);
-        ui.Button(box, bottom, new Vector2(90f, 40f), new Vector2(160f, 46f), "Close", Close);
+        closeButton = ui.Button(box, bottom, new Vector2(90f, 40f), new Vector2(160f, 46f), "Close", Close);
         screen.SetActive(false);
     }
 
@@ -141,6 +141,7 @@ public class ShopPanel
         money.text = ConstantStrings.MoneyIconString + " " + cash;
         empty.gameObject.SetActive(offers.Count == 0);
         moreButton.gameObject.SetActive(offers.Count > rowsPerPage);
+        ((RectTransform)closeButton.transform).anchoredPosition = new Vector2(offers.Count > rowsPerPage ? 90f : 0f, 40f);
 
         for (int i = 0; i < shelfButtons.Length; ++i)
             shelfButtons[i].interactable = i != shelf;

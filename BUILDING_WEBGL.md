@@ -113,17 +113,19 @@ The build is roughly tens of MB, so a "Click to play" cover that loads the ifram
 ## Adding levels, clothes and story
 
 - **Levels 10 to 15:** `Assets/Scripts/Levels/LevelCatalog.cs`. Each one picks a building, a room from an existing level for each corner of it, hazards, colours and goals. Keep the goals that need van space at 3 or fewer.
-- **Places on the map:** `Assets/Scripts/Locations/LocationCatalog.cs`: name, jobs, how much to take before the next place opens, where the pin sits and which clothes turn up. `Tools/Models/city_map.py` draws the map itself.
+- **Places on the map:** `Assets/Scripts/Locations/LocationCatalog.cs`: name, jobs, how much to take before the next place opens, and where the pin sits. `Tools/Models/city_map.py` draws the map itself, the game draws the route on it.
 - **Buildings (levels 16 and up):** laid out in `Tools/Models/buildings.py`. Run `python3 buildings.py` there to write `Assets/Resources/Buildings`, or `python3 buildings.py /tmp/b_` to also render pictures of them.
 - **Flats, shops, offices, gang houses and special jobs (levels 19 to 33):** laid out in `Tools/Models/city_buildings.py`, with their props in `props_city.py`. `python3 check_buildings.py` reports loot nobody can reach, furniture that overlaps and guards that walk through things.
 - **Speech bubbles:** the words are in `Assets/Scripts/Buildings/BanterLines.cs`, who speaks when is in `Banter.cs`. `Tools/Models/bubbles.py` draws the bubbles.
-- **Comic after loading:** `Tools/Models/trailer.py` renders the panels (`python3 trailer.py shots`, then `python3 trailer.py pack`). Layout, timing and entrances are the list at the top of `Assets/WebGLTemplates/EpicHeist/comic.js`.
+- **Comics:** `Tools/Models/trailer.py` renders the panels (`python3 trailer.py shots`, then `python3 trailer.py pack`). The one after loading is in that file, the ones of the story are in `story_panels.py`. Layout, timing and entrances are the lists at the top of `Assets/WebGLTemplates/EpicHeist/comic.js`. `StoryCatalog.ComicAfter` says which job brings which comic.
 - **Loading page:** `Assets/WebGLTemplates/EpicHeist/index.html` and `style.css`.
-- **Clothes:** `Assets/Scripts/Wardrobe/WardrobeCatalog.cs`, plus a picture in `Assets/Resources/WardrobeIcons`.
+- **Clothes:** `Assets/Scripts/Wardrobe/WardrobeCatalog.cs`, plus a picture in `Assets/Resources/WardrobeIcons`. The list `byLevel` there puts one piece on every floor.
+- **Shop:** `Gear.cs` and `Decor.cs` in `Assets/Scripts/Locations`. Clothes that were not found yet are sold too, `WardrobeCatalog.PriceOf` has their prices.
+- **Stars:** `Assets/Scripts/Locations/Stars.cs`.
 - **Models:** `Tools/Models/clothes.py` and `props.py` write `Assets/Resources/Models`; `icons.py` renders the pictures. Pictures need Blender's Python module (`pip install bpy`).
 - **Fingers' skills and prices:** `Assets/Scripts/Locations/Crew.cs`.
 - **Loot prices:** `Assets/Scripts/LootPrices.cs` for everything at once, `LootCatalog.cs` for the newer loot.
-- **Story cards:** `Assets/Scripts/Levels/StoryCatalog.cs`, one per level.
+- **Story:** `Assets/Scripts/Levels/StoryCatalog.cs`: the card before each level, and the talk in the hideout after it. `python3 trailer.py faces` renders the heads of the people who talk.
 
 To look at one level, add to the address of the game (nothing is saved in this mode):
 
@@ -132,7 +134,8 @@ To look at one level, add to the address of the game (nothing is saved in this m
 - `?level=12&clothes=all` fills the wardrobe.
 - `?level=16&crew=all` brings Fingers along with all his skills. 16 is the bank, 17 the prison, 18 the castle, 19 to 21 the flats, 22 to 24 the shops, 25 to 27 the offices, 28 to 30 the gang houses, 31 the power plant, 32 the museum, 33 the police station.
 - `&calm=1` with a level makes guards and cameras ignore you, and shows your position in the console.
-- `?hideout=3` opens the hideout with the first three places on the map finished. The comic is left out in all of these.
+- `?hideout=3` opens the hideout with the first three places on the map finished. The comic after loading is left out in all of these.
+- `?hideout=3&talk=17` shows what comes after level 17: its comic, the stars and the talk. `&decor=all` furnishes the garage.
 
 The browser console then lists every item of loot with its number and how close the player can get to it. Anything above about 0.75 cannot be picked up.
 

@@ -48,7 +48,7 @@ public class MenuUi
         Place(image.rectTransform, parent, anchor, position, size);
 
         // The sample is see-through; a dark back keeps the text readable.
-        Image back = Fill(image.transform, new Color(0.11f, 0.2f, 0.34f, 0.88f));
+        Image back = Fill(image.transform, new Color(0.11f, 0.2f, 0.34f, 0.97f));
         back.rectTransform.offsetMin = new Vector2(5f, 5f);
         back.rectTransform.offsetMax = new Vector2(-5f, -5f);
         return image.rectTransform;

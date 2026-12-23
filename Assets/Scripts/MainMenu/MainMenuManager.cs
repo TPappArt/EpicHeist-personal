@@ -75,6 +75,8 @@ public class MainMenuManager : MonoBehaviour
 
         settingsButton.onClick.AddListener(() => {
 
+            // The hideout adds buttons of its own to the canvas; the popup goes over them.
+            optionsPopupScript.transform.SetAsLastSibling();
             optionsPopupScript.OpenWindow();
             SoundManager.Instance.PlaySound(SoundManager.SoundType.ClickSound);
 

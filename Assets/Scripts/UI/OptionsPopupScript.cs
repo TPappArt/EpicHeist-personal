@@ -78,13 +78,18 @@ public class OptionsPopupScript : GenericPopupScript
 
     private GameObject resetQuestion;
 
-    // The web version has nothing to restore, so its button makes room for this one.
+    // The web version has no shop page, no ads to agree to and nothing to restore, so those
+    // buttons make room for this one.
     private void AddResetButton()
     {
 #if UNITY_WEBGL
         restorePurchasesButton.gameObject.SetActive(false);
-#endif
+        withdrawConsentButton.gameObject.SetActive(false);
+        rateUsButton.gameObject.SetActive(false);
+        RectTransform place = (RectTransform)withdrawConsentButton.transform;
+#else
         RectTransform place = (RectTransform)restorePurchasesButton.transform;
+#endif
         Button reset = CopyButton(place.parent, "Reset game", () => resetQuestion.SetActive(true));
         ((RectTransform)reset.transform).anchoredPosition = place.anchoredPosition
             - (restorePurchasesButton.gameObject.activeSelf ? new Vector2(0f, 72f) : Vector2.zero);
@@ -115,7 +120,7 @@ public class OptionsPopupScript : GenericPopupScript
 
         Button yes = CopyButton(back.transform, "Yes, start over", () => StartCoroutine(StartOver()));
         ((RectTransform)yes.transform).anchoredPosition = new Vector2(0f, -115f);
-        yes.GetComponent<Image>().color = new Color(0.95f, 0.25f, 0.25f);
+        yes.GetComponent<Image>().sprite = rateUsButton.GetComponent<Image>().sprite;
 
         resetQuestion.SetActive(false);
     }
