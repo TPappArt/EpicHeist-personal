@@ -35,6 +35,9 @@ public static class WebGLBuilder
         PlayerSettings.defaultWebScreenWidth = CanvasWidth;
         PlayerSettings.defaultWebScreenHeight = CanvasHeight;
 
+        // Loading picture and comic: Assets/WebGLTemplates/EpicHeist.
+        PlayerSettings.WebGL.template = "PROJECT:EpicHeist";
+
         PlayerSettings.WebGL.linkerTarget = WebGLLinkerTarget.Wasm;
         PlayerSettings.WebGL.memorySize = 256;
         PlayerSettings.WebGL.exceptionSupport = WebGLExceptionSupport.ExplicitlyThrownExceptionsOnly;

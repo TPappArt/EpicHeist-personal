@@ -90,24 +90,28 @@ public class IntroLevelManager : MonoBehaviour
 
     private void OnStartIntro()
     {
-        if (DataManager.Instance.CurrentGlobalData.JobWins[levelIndex] > 0)
-            return;
+        // Sensors, cameras and guards are each explained the first time they turn up.
+        int guards, cameras, sensors;
+        JobDangers.Count(levelIndex, out guards, out cameras, out sensors);
 
-        if (levelIndex == 3)
-        {
-            allIntros[1].SetActive(true);
-            ToggleCanvas(true);
-        }
-        else if (levelIndex == 5)
-        {
-            allIntros[2].SetActive(true);
-            ToggleCanvas(true);
-        }
-        else if (levelIndex == 7)
-        {
-            allIntros[3].SetActive(true);
-            ToggleCanvas(true);
-        }
+        if (!TryHint(1, sensors) && !TryHint(2, cameras))
+            TryHint(3, guards);
+    }
+
+    // The jobs that used to have the hints, for saves from before they were remembered.
+    private static readonly int[] oldHintJobs = { -1, 3, 5, 7 };
+
+    private bool TryHint(int number, int dangers)
+    {
+        DataManager.GlobalData data = DataManager.Instance.CurrentGlobalData;
+
+        if (dangers == 0 || (data.HintsShown & (1 << number)) != 0 || data.JobWins[oldHintJobs[number]] > 0)
+            return false;
+
+        data.HintsShown |= 1 << number;
+        allIntros[number].SetActive(true);
+        ToggleCanvas(true);
+        return true;
     }
 
     public void OnCoffeHint()

@@ -12,12 +12,12 @@ box -2.4 0 -10.4 0.12 0.012 6.4 #F2C230 0
 box 2.9 0 -10.4 0.12 0.012 6.4 #F2C230 0
 prop garage_door 2.25 0 -14.4 0 0 0 0
 prop workbench -2.4 0 -13.9 0 2.2 0.9 0.75
-prop shelves -3.85 0 -11.9 90 0 0 0
-prop tyres 3.6 0 -12.7 -20 0 0 0
+prop shelves -3.85 0 -11.9 90 1.5 1.8 0.5
+prop tyres 3.6 0 -12.7 -20 0.8 0.8 0.8
 prop barrel 3.75 0 -11.4 0 0.56 0.84 0.56
 prop barrel 3.8 0 -10.6 40 0.56 0.84 0.56
 prop sofa -3.35 0 -8.9 65 1.8 0.9 0.75
-prop spool_table -2.3 0 -8.3 0 0 0 0
+prop spool_table -2.3 0 -8.3 0 1 0.5 1
 prop lamp -1.5 4.6 -12.6 0 0 0 0
 prop lamp 1.6 4.6 -12.6 0 0 0 0
 board -1.55 1.3 -14.4 1.25

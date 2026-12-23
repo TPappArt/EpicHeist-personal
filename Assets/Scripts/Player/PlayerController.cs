@@ -193,16 +193,18 @@ public class PlayerController : MonoBehaviour
 
         var hits = Physics.BoxCastAll(transform.position + offset, new Vector3(0.5f, 1f, 0f), transform.forward, transform.rotation, rayLength);
 
+        ValuableObject best = BestLoot(hits);
+
+        if (best != null && !IsCoffeeNearer(hits, best))
+        {
+            GameManager.Instance.OnInteractionPopup(true, engagementTime, best.transform.position);
+            engagingItemCo = StartCoroutine(EnageWithItemCo(best));
+            engagingItem = true;
+            return;
+        }
+
         for (int i = 0; i < hits.Length; ++i)
         {
-            if (hits[i].collider.gameObject.tag == ConstantStrings.ItemEngageableTag)
-            {
-                GameManager.Instance.OnInteractionPopup(true, engagementTime, hits[i].transform.position);
-                engagingItemCo = StartCoroutine(EnageWithItemCo(hits[i].transform.GetComponent<ValuableObject>()));
-                engagingItem = true;
-                return;
-            }
-
             if (hits[i].collider.gameObject.tag == ConstantStrings.BonusTimeTag)
             {
                 GameManager.Instance.OnInteractionPopup(true, engagementTime, hits[i].transform.position);
@@ -211,6 +213,83 @@ public class PlayerController : MonoBehaviour
                 return;
             }
         }
+    }
+
+    private bool IsCoffeeNearer(RaycastHit[] hits, ValuableObject loot)
+    {
+        float reach = Vector3.Distance(loot.GetComponent<Collider>().ClosestPointOnBounds(transform.position), transform.position);
+
+        foreach (RaycastHit hit in hits)
+        {
+            if (hit.collider.gameObject.tag == ConstantStrings.BonusTimeTag
+                && Vector3.Distance(hit.collider.ClosestPointOnBounds(transform.position), transform.position) < reach)
+                return true;
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// What the hand goes for: first what the job asks for, then what stands on top of
+    /// something else, then what is nearest. So a laptop comes before the table under it.
+    /// </summary>
+    private ValuableObject BestLoot(RaycastHit[] hits)
+    {
+        ValuableObject best = null;
+        float bestScore = float.MinValue;
+
+        foreach (RaycastHit hit in hits)
+        {
+            if (hit.collider.gameObject.tag != ConstantStrings.ItemEngageableTag)
+                continue;
+
+            ValuableObject loot = hit.transform.GetComponent<ValuableObject>();
+            Vector3 apart = hit.collider.ClosestPointOnBounds(transform.position) - transform.position;
+            float height = hit.collider.bounds.min.y - transform.position.y;
+            apart.y = 0f;
+
+            float score = -apart.magnitude;
+
+            if (loot.Type == ValuableObject.ValuableType.Carryable)
+                score += height * 2f;
+
+            if (ObjectivesManager.Instance.IsWanted(loot.ItemIndex))
+                score += 10f;
+
+            if (score > bestScore)
+            {
+                best = loot;
+                bestScore = score;
+            }
+        }
+
+        return best == null ? null : TopOf(best);
+    }
+
+    // The edge of a table is in reach before the laptop in the middle of it.
+    private static ValuableObject TopOf(ValuableObject loot)
+    {
+        if (ObjectivesManager.Instance.IsWanted(loot.ItemIndex))
+            return loot;
+
+        Bounds under = loot.GetComponent<Collider>().bounds;
+
+        foreach (Collider near in Physics.OverlapBox(under.center + Vector3.up * under.extents.y, new Vector3(under.extents.x, 0.2f, under.extents.z)))
+        {
+            Bounds top = near.bounds;
+
+            if (near.gameObject.tag != ConstantStrings.ItemEngageableTag || near.gameObject == loot.gameObject)
+                continue;
+
+            ValuableObject onTop = near.GetComponent<ValuableObject>();
+
+            if (onTop.Type == ValuableObject.ValuableType.Carryable
+                && top.min.y > under.center.y && top.center.x > under.min.x && top.center.x < under.max.x
+                && top.center.z > under.min.z && top.center.z < under.max.z)
+                return onTop;
+        }
+
+        return loot;
     }
 
     #region Item Engagements

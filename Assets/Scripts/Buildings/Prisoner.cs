@@ -50,7 +50,7 @@ public class Prisoner : MonoBehaviour
         following = true;
         lastFootstep = PlayerPosition();
         footsteps.Enqueue(lastFootstep);
-        GameManager.Instance.ShowToast(Crew.Name + ": \"About time! Lead the way.\"");
+        Speech.Say(transform, "About time! Lead the way.", 3f);
     }
 
     private void Update()

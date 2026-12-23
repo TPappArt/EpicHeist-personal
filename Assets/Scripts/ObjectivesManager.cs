@@ -119,6 +119,18 @@ public class ObjectivesManager : MonoBehaviour
         return objective;
     }
 
+    /// <summary>Is this item still missing for the job?</summary>
+    public bool IsWanted(int itemIndex)
+    {
+        foreach (ObjCountAndIndexesClass wanted in currentObjective.ObjCountAndIndexes)
+        {
+            if (wanted.ObjCount > 0 && Array.IndexOf(wanted.AllObjIndexes, itemIndex) >= 0)
+                return true;
+        }
+
+        return false;
+    }
+
     public bool UpdateObjective(int itemIndex)
     {
         objectiveFinalString = string.Empty;

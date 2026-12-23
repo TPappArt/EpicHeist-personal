@@ -4,6 +4,7 @@ import sys
 
 import numpy as np
 
+import props_city
 from kit import ball, box, cyl, lathe, Part, ring, rod, save, sheet, slab, star
 
 GOLD, GOLD2, STEEL, IRON, INK = '#F2B632', '#D8901F', '#AEB9C5', '#66727F', '#262A33'
@@ -130,6 +131,16 @@ def guard_cap():
     c = '#2C3E66'
     return [p.move(0, 1.585, .005) for p in (lathe([(.3, .1), (.31, .19), (.37, .27), (.36, .31), (.0, .34)], c, sides=18, smooth=35, cap=False), lathe([(.305, .1), (.315, .1), (.32, .17), (.31, .17)], INK, sides=18, cap=False),
             sheet([[(math.sin(a) * r, y, math.cos(a) * r) for a in np.linspace(.95, -.95, 9)] for r, y in ((.3, .11), (.37, .09), (.44, .055))], INK, .02), slab(star(.06, .03), .02, GOLD).turn(rx=-14).move(0, .23, .355))]
+
+
+def gang_hat():
+    c, band = '#2A2230', '#C9393B'
+    return [p.move(0, 1.585, .005) for p in (lathe([(.44, .1), (.45, .12), (.3, .135)], c, sides=20, smooth=35), lathe([(.31, .1), (.32, .2), (.29, .36), (.12, .37), (.0, .31)], c, sides=18, smooth=35, cap=False), lathe([(.318, .13), (.328, .2)], band, sides=18, cap=False))]
+
+
+def hard_hat():
+    c = '#F2C230'
+    return [p.move(0, 1.585, .005) for p in (lathe([(.3, .09), (.38, .1), (.37, .12), (.32, .14), (.31, .24), (.22, .34), (.0, .38)], c, sides=18, smooth=35, cap=False), box(.07, .05, .5, '#FFFFFF', (0, .33, 0), .02), box(.16, .1, .03, '#FFFFFF', (0, .17, .31), .01))]
 
 
 def stairs(rise=2.5, run=3.0, w=1.2, color=STONE, tread='#C6443F'):
@@ -262,6 +273,11 @@ def pin(color):
     return [ball(.075, color, (0, 0, .13), sides=12, rings=7), lathe([(.04, 0), (.055, .05), (.03, .08)], color, sides=10).turn(rx=90).move(z=.0), rod((0, 0, 0), (0, 0, -.05), .008, STEEL, sides=6)]
 
 
+def pin_star():
+    """A favour for Fingers."""
+    return [slab(star(.14, .065), .05, GOLD, (0, .01, .1)), slab(star(.17, .08), .02, '#7A4FA0', (0, .01, .07)), rod((0, 0, .07), (0, 0, -.05), .008, STEEL, sides=6)]
+
+
 def workbench():
     out = [box(2.2, .1, .75, OAK, (0, .82, 0), .015), *[box(.1, .82, .1, WOOD2, (x, 0, z)) for x in (-1.0, 1.0) for z in (-.28, .28)], box(2.0, .06, .6, WOOD2, (0, .22, 0)), box(.55, .3, .35, RED, (-.6, .28, .05), .02), box(.56, .02, .36, INK, (-.6, .45, .05)), box(.5, .26, .4, '#C79A63', (.35, .28, 0), .01), box(.4, .22, .3, BLUE, (.82, .28, .05), .02)]
     out += [box(.2, .1, .16, IRON, (.8, .92, .15), .015), box(.08, .14, .16, IRON, (.72, 1.0, .15), .01), box(.08, .14, .16, IRON, (.9, 1.0, .15), .01), rod((.95, 1.06, .15), (1.08, 1.06, .15), .015, STEEL), rod((-.75, .94, .2), (-.35, .94, .1), .02, WOOD), box(.08, .08, .16, STEEL, (-.32, .91, .1), .01), cyl(.06, .16, GREEN, (.2, .92, -.15), sides=10), cyl(.05, .11, PAPER, (-.05, .92, .15), sides=10), ring(.04, .01, PAPER, sides=8).turn(rx=90).move(.0, .97, .15)]
@@ -319,9 +335,10 @@ def locked_door():
 
 
 PROPS = dict(vault_door=vault_door, vault_frame=vault_frame, teller=teller, deposit_boxes=deposit_boxes, rope_stand=rope_stand, gold_stack=gold_stack, gold_pile=gold_pile, money_bag=money_bag,
-             cell_bars=bars, cell_door=lambda: bars(1.1, 1.35, True), bunk=bunk, toilet=toilet, trophy=trophy, evidence=evidence, key=key, guard_cap=guard_cap,
+             cell_bars=bars, cell_door=lambda: bars(1.1, 1.35, True), bunk=bunk, toilet=toilet, trophy=trophy, evidence=evidence, key=key, guard_cap=guard_cap, gang_hat=gang_hat, hard_hat=hard_hat, pin_star=pin_star,
              stairs=stairs, armour=armour, throne=throne, banner=banner, fireplace=fireplace, royal_bed=royal_bed, pedestal=pedestal, crown=crown, chest=chest, vase=vase, candelabra=candelabra, grandma=grandma, bookshelf=bookshelf, battlement=battlement, locked_door=locked_door,
-             map_board=map_board, pin_open=lambda: pin(RED), pin_done=lambda: pin(GREEN), pin_locked=lambda: pin('#8A919C'), workbench=workbench, pegboard=pegboard, shelves=shelves, tyres=tyres, garage_door=garage_door, lamp=lamp, sofa=sofa, spool_table=spool_table, barrel=barrel)
+             map_board=map_board, pin_open=lambda: pin(RED), pin_done=lambda: pin(GREEN), pin_locked=lambda: pin('#8A919C'), workbench=workbench, pegboard=pegboard, shelves=shelves, tyres=tyres, garage_door=garage_door, lamp=lamp, sofa=sofa, spool_table=spool_table, barrel=barrel,
+             **props_city.LOOT, **props_city.DECOR)
 
 if __name__ == '__main__':
     made = {n: f() for n, f in PROPS.items()}
@@ -329,6 +346,7 @@ if __name__ == '__main__':
     if len(sys.argv) > 1:
         import render as r
         r.reset()
+        made = {n: p for n, p in made.items() if n in sys.argv[2:] or len(sys.argv) < 3}
         for i, (n, p) in enumerate(made.items()):
             r.add([q.copy() for q in p], ((i % 9) * 2.6, -(i // 9) * 3.0, 0), 0)
         r.shoot(sys.argv[1], (10.4, -5.3, 0), 24, 25, 22, (1900, 1300))

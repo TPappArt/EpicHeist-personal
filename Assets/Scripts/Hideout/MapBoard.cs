@@ -63,7 +63,7 @@ public class MapBoard : MonoBehaviour
     {
         LocationCatalog.Location place = LocationCatalog.All[location];
         bool isOpen = LocationProgress.IsOpen(location);
-        string model = LocationProgress.IsDone(location) ? "pin_done" : isOpen ? "pin_open" : "pin_locked";
+        string model = LocationProgress.IsDone(location) ? "pin_done" : !isOpen ? "pin_locked" : place.IsSideJob ? "pin_star" : "pin_open";
 
         GameObject pin = ModelLibrary.Prop(model, transform);
         pin.transform.localPosition = new Vector3(
@@ -73,7 +73,7 @@ public class MapBoard : MonoBehaviour
         area.radius = 0.24f;
 
         // The name sits on a strip of paper under the pin.
-        GameObject strip = ModelLibrary.Box(pin.transform, new Vector3(0f, -0.235f, 0f), new Vector3(0.68f, 0.13f, 0.012f),
+        GameObject strip = ModelLibrary.Box(pin.transform, new Vector3(0f, -0.235f, 0f), new Vector3(isOpen ? 0.62f : 0.24f, 0.13f, 0.012f),
             isOpen ? new Color32(255, 255, 255, 255) : new Color32(190, 194, 200, 255), false);
         strip.name = "Label";
 
@@ -82,7 +82,7 @@ public class MapBoard : MonoBehaviour
         label.transform.localPosition = new Vector3(0f, -0.17f, 0.012f);
         label.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
         label.font = font;
-        label.rectTransform.sizeDelta = new Vector2(0.64f, 0.12f);
+        label.rectTransform.sizeDelta = new Vector2(0.58f, 0.12f);
         label.alignment = TextAlignmentOptions.Center;
         label.enableAutoSizing = true;
         label.fontSizeMin = 0.1f;
@@ -207,27 +207,41 @@ public class MapBoard : MonoBehaviour
 
     private static string HowToOpen(int location)
     {
-        LocationCatalog.Location before = LocationCatalog.All[location - 1];
+        if (LocationCatalog.All[location].IsSideJob && !Crew.IsFree)
+            return "Somebody has to ask you for this first. Somebody who is still in prison.";
 
-        if (!LocationProgress.IsOpen(location - 1))
-            return "Finish the places before this one first.";
+        int number = LocationProgress.Before(location);
+        LocationCatalog.Location before = LocationCatalog.All[number];
 
-        if (before.Target == 0)
-            return "Finish the job at " + before.Name + " first.";
+        if (!LocationProgress.IsOpen(number))
+            return LocationCatalog.All[location].IsSideJob ? "Finish " + before.Name + " first." : "Finish the places before this one first.";
 
-        return "Take " + Mathf.Max(0, before.Target - Taken(location - 1)) + " more from " + before.Name + " to open this place.";
+        int missing = before.Target - Taken(number);
+        string story = StoryCatalog.TitleOf(LocationProgress.NextJob(number));
+
+        return missing > 0
+            ? "Take " + missing + " more from " + before.Name + ", then do the big job there."
+            : "Do the big job at " + before.Name + " first: " + story + ".";
     }
 
     private static string Progress(int location)
     {
         LocationCatalog.Location place = LocationCatalog.All[location];
         int wins = LocationProgress.Wins(location);
-        string jobs = "Jobs done: " + wins;
+        string next = "Next job: " + StoryCatalog.TitleOf(LocationProgress.NextJob(location));
+
+        if (place.IsSideJob)
+            return wins == 0 ? next : place.Reward;
 
         if (place.Target == 0)
-            return jobs;
+            return next;
 
-        return jobs + "     Taken: " + Taken(location) + " of " + place.Target;
+        if (LocationProgress.IsDone(location))
+            return next + "\nTaken: " + Taken(location) + ", all done here";
+
+        bool isBigJob = LocationProgress.NextJob(location) == place.Jobs[place.Jobs.Length - 1];
+        return (isBigJob ? "The big job: " + StoryCatalog.TitleOf(LocationProgress.NextJob(location)) : next)
+            + "\nTaken: " + Taken(location) + " of " + place.Target;
     }
 
     private static int Taken(int location)

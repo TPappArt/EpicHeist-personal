@@ -9,9 +9,10 @@ from PIL import Image, ImageDraw
 import kit
 
 W, H, S = 1180, 840, 2
-PINS = dict(maple=(.14, .24), old_town=(.33, .52), bank=(.17, .80), market=(.50, .20), prison=(.52, .84), uptown=(.75, .42), castle=(.86, .80))
+PINS = dict(maple=(.13, .22), flats=(.37, .19), prison=(.62, .22), market=(.87, .27), downtown=(.71, .55), bank=(.45, .53), gangs=(.18, .56), castle=(.15, .86))
+SIDE_JOBS = dict(power=(.90, .76), museum=(.65, .85), police=(.40, .85))
 PAPER, ROAD, WATER, PARK = '#EFE3C4', '#FFFBEF', '#8CC4DE', '#A9CB8B'
-TINT = dict(maple='#E9C08A', old_town='#D9A58B', market='#C9B5DE', uptown='#A9C4E0')
+TINT = dict(maple='#E9C08A', flats='#D9A58B', market='#C9B5DE', downtown='#A9C4E0', gangs='#D48E8A')
 
 
 def px(u, v):
@@ -32,15 +33,15 @@ def main():
     random.seed(4)
     im = Image.new('RGB', (W * S, H * S), PAPER)
     d = ImageDraw.Draw(im)
-    river = [px(*p) for p in curve([(-.05, .60), (.12, .57), (.30, .72), (.42, .66), (.55, .60), (.62, .70), (.66, .90), (.70, 1.05)])]
+    river = [px(*p) for p in curve([(.70, -.05), (.72, .08), (.66, .20), (.66, .33), (.50, .38), (.25, .36), (.08, .40), (-.05, .38)])]
     # City blocks, tinted by neighbourhood
     cell = 62 * S
     for gx in range(0, W * S // cell + 1):
         for gy in range(0, H * S // cell + 1):
             x, y = gx * cell + 5 * S, gy * cell + 5 * S
             cx, cy = (x + cell / 2) / (W * S), 1 - (y + cell / 2) / (H * S)
-            near = min(math.dist(((cx) * 1.4, cy), (px_[0] * 1.4, px_[1])) for k, px_ in PINS.items() if k in ('prison', 'castle'))
-            if near < .2:
+            near = min(math.dist(((cx) * 1.4, cy), (px_[0] * 1.4, px_[1])) for k, px_ in [*PINS.items(), *SIDE_JOBS.items()] if k in ('prison', 'castle', 'power', 'museum', 'police'))
+            if near < .15:
                 continue
             name = min(TINT, key=lambda k: math.dist((cx * 1.4, cy), (PINS[k][0] * 1.4, PINS[k][1])))
             far = math.dist((cx * 1.4, cy), (PINS[name][0] * 1.4, PINS[name][1]))
@@ -60,7 +61,7 @@ def main():
                         d.rounded_rectangle((a, b, a + w, b + h), 2 * S, c)
                         d.line((a, b + h / 2, a + w, b + h / 2), fill='#FFFFFF', width=S)
     # Main roads
-    for road in ([(.0, .33), (.25, .36), (.5, .38), (1, .30)], [(.25, 0), (.25, .5), (.27, 1)], [(.63, 0), (.62, .4), (.80, .62), (1, .66)], [(.27, .9), (.5, .72), (.615, .35)]):
+    for road in ([(.0, .09), (.25, .08), (.5, .10), (.8, .12), (1, .10)], [(0, .70), (.3, .70), (.6, .70), (1, .62)], [(.27, 0), (.28, .4), (.29, 1)], [(.80, 0), (.79, .4), (.80, 1)], [(.29, .47), (.55, .44), (.79, .42)]):
         pts = [px(*p) for p in curve(road)]
         d.line(pts, fill='#D9C79B', width=24 * S, joint='curve')
         d.line(pts, fill=ROAD, width=18 * S, joint='curve')
@@ -70,7 +71,7 @@ def main():
         d.line(river, fill=c, width=2 * r * S, joint='curve')
         for a, b in river:
             d.ellipse((a - r * S, b - r * S, a + r * S, b + r * S), fill=c)
-    for u, v in ((.265, .70), (.56, .605)):  # bridges
+    for u, v in ((.28, .36), ):  # bridges
         x, y = px(u, v)
         d.rectangle((x - 13 * S, y - 40 * S, x + 13 * S, y + 40 * S), fill=ROAD, outline='#B99B62', width=3 * S)
     # Prison island and castle hill
@@ -79,7 +80,7 @@ def main():
     for i in range(6):
         d.rectangle((x - 56 * S + i * 20 * S, y + 8 * S, x - 46 * S + i * 20 * S, y + 40 * S), fill='#8D969F')
     x, y = px(*PINS['castle'])
-    for r, c in ((150, '#BFD6A0'), (118, '#A9CB8B'), (84, '#93B976')):
+    for r, c in ((128, '#BFD6A0'), (102, '#A9CB8B'), (76, '#93B976')):
         d.ellipse((x - r * S, y - r * .8 * S, x + r * S, y + r * .8 * S), fill=c)
     for dx, w, h in ((-46, 24, 44), (0, 44, 34), (46, 24, 44)):
         a, b = x + dx * S, y + 40 * S
@@ -92,6 +93,21 @@ def main():
     for k in range(4):
         d.rectangle((x - 36 * S + k * 21 * S, y + 21 * S, x - 26 * S + k * 21 * S, y + 46 * S), fill='#7FA398')
     d.rectangle((x - 44 * S, y + 47 * S, x + 44 * S, y + 54 * S), fill='#7FA398')
+    # Side jobs: cooling towers, a temple front and a shield
+    x, y = px(*SIDE_JOBS['power'])
+    d.rounded_rectangle((x - 78 * S, y - 50 * S, x + 78 * S, y + 60 * S), 12 * S, '#D9DCC9', '#A8AD93', 3 * S)
+    for dx in (-44, 44):
+        a, b = x + dx * S, y + 44 * S
+        d.polygon([(a - 26 * S, b), (a - 15 * S, b - 40 * S), (a - 19 * S, b - 72 * S), (a + 19 * S, b - 72 * S), (a + 15 * S, b - 40 * S), (a + 26 * S, b)], fill='#A9B2B8')
+        d.ellipse((a - 19 * S, b - 77 * S, a + 19 * S, b - 67 * S), fill='#8CFF4A')
+    x, y = px(*SIDE_JOBS['museum'])
+    d.rounded_rectangle((x - 78 * S, y - 50 * S, x + 78 * S, y + 60 * S), 12 * S, '#E6D3A6', '#B99B62', 3 * S)
+    d.polygon([(x - 58 * S, y - 10 * S), (x, y - 40 * S), (x + 58 * S, y - 10 * S)], fill='#B99B62')
+    for k in range(5):
+        d.rectangle((x - 50 * S + k * 22 * S, y - 6 * S, x - 38 * S + k * 22 * S, y + 40 * S), fill='#B99B62')
+    x, y = px(*SIDE_JOBS['police'])
+    d.rounded_rectangle((x - 70 * S, y - 50 * S, x + 70 * S, y + 60 * S), 12 * S, '#B9CBE6', '#6F8FC0', 3 * S)
+    d.polygon([(x - 40 * S, y - 34 * S), (x, y - 44 * S), (x + 40 * S, y - 34 * S), (x + 32 * S, y + 20 * S), (x, y + 46 * S), (x - 32 * S, y + 20 * S)], fill='#6F8FC0')
     # The plan, in red marker
     order = [px(*p) for p in PINS.values()]
     for a, b in zip(order, order[1:]):

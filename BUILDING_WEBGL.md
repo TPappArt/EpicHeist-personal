@@ -13,7 +13,7 @@ The phone build is unchanged: everything browser-specific only switches on for t
 | Controls | Mouse works like a finger: click and drag for the joystick, click to drop. Keyboard: **WASD or arrow keys** to move, **Space** to drop what you carry. Any key or click dismisses tutorial hints. |
 | Saving | Progress is saved to the browser (IndexedDB) after every save, so it survives a reload. |
 | Frame rate | The browser sets it (no 120 fps cap). |
-| Canvas | Portrait, 540 x 960. |
+| Canvas | Portrait. Fills a phone, and is a tall page in the middle of a wide screen. |
 | Graphics | WebGL 2.0 only (URP needs it). Works in current Chrome, Edge, Firefox and Safari 15+. |
 | Compression | Gzip with decompression fallback, so it runs on any static host without special server headers. |
 
@@ -90,7 +90,7 @@ Then open http://localhost:8000. Check that:
 
 ## 5. Put it on the Play page
 
-Upload the whole `Builds/WebGL/EpicHeist` folder (`index.html`, `Build/`, `TemplateData/`) to the site, for example at `/play/epic-heist/`.
+Upload the whole `Builds/WebGL/EpicHeist` folder (`index.html`, `style.css`, `comic.js`, `comic/`, `Build/`) to the site, for example at `/play/epic-heist/`.
 Then embed it on the Play page:
 
 ```html
@@ -115,6 +115,10 @@ The build is roughly tens of MB, so a "Click to play" cover that loads the ifram
 - **Levels 10 to 15:** `Assets/Scripts/Levels/LevelCatalog.cs`. Each one picks a building, a room from an existing level for each corner of it, hazards, colours and goals. Keep the goals that need van space at 3 or fewer.
 - **Places on the map:** `Assets/Scripts/Locations/LocationCatalog.cs`: name, jobs, how much to take before the next place opens, where the pin sits and which clothes turn up. `Tools/Models/city_map.py` draws the map itself.
 - **Buildings (levels 16 and up):** laid out in `Tools/Models/buildings.py`. Run `python3 buildings.py` there to write `Assets/Resources/Buildings`, or `python3 buildings.py /tmp/b_` to also render pictures of them.
+- **Flats, shops, offices, gang houses and special jobs (levels 19 to 33):** laid out in `Tools/Models/city_buildings.py`, with their props in `props_city.py`. `python3 check_buildings.py` reports loot nobody can reach, furniture that overlaps and guards that walk through things.
+- **Speech bubbles:** the words are in `Assets/Scripts/Buildings/BanterLines.cs`, who speaks when is in `Banter.cs`. `Tools/Models/bubbles.py` draws the bubbles.
+- **Comic after loading:** `Tools/Models/trailer.py` renders the panels (`python3 trailer.py shots`, then `python3 trailer.py pack`). Layout, timing and entrances are the list at the top of `Assets/WebGLTemplates/EpicHeist/comic.js`.
+- **Loading page:** `Assets/WebGLTemplates/EpicHeist/index.html` and `style.css`.
 - **Clothes:** `Assets/Scripts/Wardrobe/WardrobeCatalog.cs`, plus a picture in `Assets/Resources/WardrobeIcons`.
 - **Models:** `Tools/Models/clothes.py` and `props.py` write `Assets/Resources/Models`; `icons.py` renders the pictures. Pictures need Blender's Python module (`pip install bpy`).
 - **Fingers' skills and prices:** `Assets/Scripts/Locations/Crew.cs`.
@@ -126,9 +130,9 @@ To look at one level, add to the address of the game (nothing is saved in this m
 - `?level=12` opens level 12.
 - `?level=12&clothes=door` puts the hidden clothes just inside the front door.
 - `?level=12&clothes=all` fills the wardrobe.
-- `?level=16&crew=all` brings Fingers along with all his skills. 16 is the bank, 17 the prison, 18 the castle.
+- `?level=16&crew=all` brings Fingers along with all his skills. 16 is the bank, 17 the prison, 18 the castle, 19 to 21 the flats, 22 to 24 the shops, 25 to 27 the offices, 28 to 30 the gang houses, 31 the power plant, 32 the museum, 33 the police station.
 - `&calm=1` with a level makes guards and cameras ignore you, and shows your position in the console.
-- `?hideout=3` opens the hideout with the first three places on the map finished.
+- `?hideout=3` opens the hideout with the first three places on the map finished. The comic is left out in all of these.
 
 The browser console then lists every item of loot with its number and how close the player can get to it. Anything above about 0.75 cannot be picked up.
 
@@ -141,7 +145,7 @@ Pushing to `main` updates the live game. Running the "Build WebGL" action on ano
 - `Assets/Scripts/SDK/FacebookManager.cs`, `GameAnalyticsManager.cs` — disabled on WebGL.
 - `Assets/Scripts/Player/PlayerController.cs`, `GameManager.cs`, `Tutorial/Gameplay/GameplayTutorialManager.cs` — keyboard controls.
 - `Assets/Scripts/Global/Data/DataManager.cs` — calls the save flush.
-- `Assets/Scripts/Global/StartupSceneManager.cs` — browser frame rate.
+- `Assets/Scripts/Global/StartupSceneManager.cs` — browser frame rate, and waits for the comic (`Assets/Plugins/WebGL/Comic.jslib`).
 - `ProjectSettings/ProjectSettings.asset` — portrait canvas, WebGL 2 only, memory, decompression fallback.
 
 The same recipe applies to Cousin Jimmy and SpyTest (MrGunLike).

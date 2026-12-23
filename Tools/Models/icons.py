@@ -9,14 +9,15 @@ from PIL import Image, ImageDraw
 import clothes
 import kit
 import props
+import props_city
 import render
 
 RES = os.path.join(kit.ROOT, 'Assets', 'Resources')
 META = open(os.path.join(kit.ROOT, 'Assets/Resources/WardrobeIcons/hat_captain.png.meta')).read()
-LOOT = ['gold_stack', 'money_bag', 'trophy', 'evidence', 'armour', 'throne', 'chest', 'vase', 'grandma', 'crown', 'candelabra']
+LOOT = ['gold_stack', 'money_bag', 'trophy', 'evidence', 'armour', 'throne', 'chest', 'vase', 'grandma', 'crown', 'candelabra', *props_city.LOOT]
 
 
-def write_meta(path):
+def write_meta(path, border=0):
     """A sprite import setting with ids of its own, kept when it already exists."""
     if os.path.exists(path + '.meta'):
         return
@@ -26,6 +27,7 @@ def write_meta(path):
     sprite = uuid.uuid5(uuid.NAMESPACE_URL, 'epicheist/sprite/' + name).hex
     text = re.sub(r'^guid: \w+', 'guid: ' + guid, META, count=1, flags=re.M)
     text = re.sub(r'spriteID: \w+', 'spriteID: ' + sprite, text)
+    text = text.replace('spriteBorder: {x: 0, y: 0, z: 0, w: 0}', 'spriteBorder: {x: %d, y: %d, z: %d, w: %d}' % ((border, ) * 4))
     with open(path + '.meta', 'w') as f:
         f.write(text)
 
