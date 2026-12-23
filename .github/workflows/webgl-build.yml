@@ -56,6 +56,7 @@ jobs:
         run: |
           sudo sed -i -E 's#(/EpicHeist\.[a-z.]+)"#\1?v=${{ github.sha }}"#' Builds/WebGL/EpicHeist/index.html
           grep -c 'v=${{ github.sha }}' Builds/WebGL/EpicHeist/index.html | grep -qx 4
+          sudo sed -i 's#__BUILD__#${{ github.sha }}#' Builds/WebGL/EpicHeist/index.html
 
       - uses: actions/upload-artifact@v4
         with:

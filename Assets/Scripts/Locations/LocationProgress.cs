@@ -71,7 +71,11 @@ public static class LocationProgress
         if (LocationCatalog.All[location].IsSideJob && !Crew.IsFree)
             return false;
 
-        return IsDone(Before(location));
+        if (LocationCatalog.All[location].IsSideJob)
+            return IsDone(Before(location));
+
+        // Saves from the first map can have a later place done already, which skips nothing.
+        return Enumerable.Range(0, location).All(IsDone);
     }
 
     /// <summary>The place that has to be finished to open this one.</summary>

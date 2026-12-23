@@ -12,7 +12,7 @@ public class Speech : MonoBehaviour
 {
     private const float fontSize = 19f, widestLine = 168f, screenMargin = 12f;
     // Keeps bubbles clear of the bars at the top and the joystick at the bottom.
-    private const float topMargin = 118f, bottomMargin = 90f;
+    private const float topMargin = 262f, bottomMargin = 90f;
 
     private class Bubble
     {

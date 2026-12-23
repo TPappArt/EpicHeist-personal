@@ -193,10 +193,16 @@ public class PlayerController : MonoBehaviour
 
         var hits = Physics.BoxCastAll(transform.position + offset, new Vector3(0.5f, 1f, 0f), transform.forward, transform.rotation, rayLength);
 
+        ValuableObject best = BestLoot(hits);
+
         for (int i = 0; i < hits.Length; ++i)
         {
             if (hits[i].collider.gameObject.tag == ConstantStrings.ItemEngageableTag)
             {
+                // Of several things in reach, only the best one counts.
+                if (hits[i].transform.GetComponent<ValuableObject>() != best)
+                    continue;
+
                 GameManager.Instance.OnInteractionPopup(true, engagementTime, hits[i].transform.position);
                 engagingItemCo = StartCoroutine(EnageWithItemCo(hits[i].transform.GetComponent<ValuableObject>()));
                 engagingItem = true;
@@ -211,6 +217,40 @@ public class PlayerController : MonoBehaviour
                 return;
             }
         }
+    }
+
+    /// <summary>
+    /// What the hand goes for: first what the job asks for, then what stands on top of
+    /// something else, then what is nearest. So a laptop comes before the table under it.
+    /// </summary>
+    private ValuableObject BestLoot(RaycastHit[] hits)
+    {
+        ValuableObject best = null;
+        float bestScore = float.MinValue;
+
+        foreach (RaycastHit hit in hits)
+        {
+            if (hit.collider.gameObject.tag != ConstantStrings.ItemEngageableTag)
+                continue;
+
+            ValuableObject loot = hit.transform.GetComponent<ValuableObject>();
+            Vector3 apart = hit.collider.ClosestPointOnBounds(transform.position) - transform.position;
+            float height = hit.collider.bounds.min.y - transform.position.y;
+            apart.y = 0f;
+
+            float score = height * 2f - apart.magnitude;
+
+            if (ObjectivesManager.Instance.IsWanted(loot.ItemIndex))
+                score += 10f;
+
+            if (score > bestScore)
+            {
+                best = loot;
+                bestScore = score;
+            }
+        }
+
+        return best;
     }
 
     #region Item Engagements

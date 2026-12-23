@@ -39,6 +39,7 @@ public static class HidingSpots
     /// <summary>Every spot that can be walked to from the start, on the same floor.</summary>
     private static List<Vector3> Reachable(Vector3 from)
     {
+        List<Collider> guards = SwitchOffGuards();
         Physics.SyncTransforms();
 
         List<Vector3> found = new List<Vector3>();
@@ -71,7 +72,21 @@ public static class HidingSpots
             }
         }
 
+        guards.ForEach(collider => collider.enabled = true);
         return found;
+    }
+
+    /// <summary>Guards walk on, so one that happens to stand in a doorway does not close it.</summary>
+    private static List<Collider> SwitchOffGuards()
+    {
+        List<Collider> guards = new List<Collider>();
+
+        foreach (SleepyManScript guard in Object.FindObjectsOfType<SleepyManScript>())
+            guards.AddRange(guard.GetComponentsInChildren<Collider>());
+
+        guards.RemoveAll(collider => !collider.enabled);
+        guards.ForEach(collider => collider.enabled = false);
+        return guards;
     }
 
     /// <summary>

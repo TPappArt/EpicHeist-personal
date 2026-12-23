@@ -102,6 +102,7 @@ public class Banter : MonoBehaviour
 
     private void OnAlarm()
     {
+        warnedAboutNoise = true;
         SleepyManScript guard = Nearest(sight);
 
         if (guard != null)
