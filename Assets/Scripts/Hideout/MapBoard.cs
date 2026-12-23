@@ -73,7 +73,7 @@ public class MapBoard : MonoBehaviour
         area.radius = 0.24f;
 
         // The name sits on a strip of paper under the pin.
-        GameObject strip = ModelLibrary.Box(pin.transform, new Vector3(0f, -0.235f, 0f), new Vector3(0.62f, 0.13f, 0.012f),
+        GameObject strip = ModelLibrary.Box(pin.transform, new Vector3(0f, -0.235f, 0f), new Vector3(isOpen ? 0.62f : 0.24f, 0.13f, 0.012f),
             isOpen ? new Color32(255, 255, 255, 255) : new Color32(190, 194, 200, 255), false);
         strip.name = "Label";
 
