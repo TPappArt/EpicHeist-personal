@@ -4,14 +4,20 @@ using UnityEngine;
 /// <summary>
 /// How much noise a level puts up with. It is measured from the loot of the level and the way
 /// back to the van, so that a full first van, or everything there is in a small house, fills
-/// the noise bar to 90% for a character without upgrades.
+/// the noise bar to 90% for a character without upgrades who picks the quieter things.
 /// </summary>
 public static class NoiseBudget
 {
     private const float fullVanShare = 0.9f;
 
-    // Nobody walks the shortest way: a bit of room for turning and going around things.
-    private const float detour = 1.1f;
+    // What a tidy walk makes more than the shortest way, measured in the first level.
+    private const float detour = 1.02f;
+
+    // The goals alone never take more than this, however heavy and far away they are.
+    private const float goalsShare = 0.75f;
+
+    // No level puts up with more than this for the sake of the other loot.
+    private const float mostForExtras = 90f;
 
     private const float walkSpeed = 3f;
     private const float doorToVan = 3.6f;
@@ -27,7 +33,7 @@ public static class NoiseBudget
         rest.RemoveAll(loot => loot.Type == ValuableObject.ValuableType.Pickable);
         rest.Sort((a, b) => Noise(a, ways[a]).CompareTo(Noise(b, ways[b])));
 
-        float total = 0f;
+        float goals = 0f, extras = 0f;
         int taken = 0;
 
         foreach (ObjectivesManager.ObjCountAndIndexesClass goal in ObjectivesManager.Instance.Goals)
@@ -39,24 +45,26 @@ public static class NoiseBudget
                 if (loot == null)
                     break;
 
-                total += Noise(loot, ways[loot]);
+                goals += Noise(loot, ways[loot]);
                 rest.Remove(loot);
                 ++taken;
             }
         }
 
-        // Anything can come along with the goals, so the rest of the van counts as average loot.
-        if (rest.Count > 0)
-        {
-            float average = 0f;
-            rest.ForEach(loot => average += Noise(loot, ways[loot]) / rest.Count);
-            total += average * Mathf.Clamp(vanRoom - taken, 0, rest.Count);
-        }
+        // The rest of the van is filled from the quieter half. Greed for the heavy things wakes the owner.
+        int quiet = (rest.Count + 1) / 2;
 
-        float budget = total * detour / fullVanShare;
+        for (int i = 0; i < quiet; ++i)
+            extras += Noise(rest[i], ways[rest[i]]) / quiet * Mathf.Clamp(vanRoom - taken, 0, rest.Count);
+
+        float budget = Mathf.Max(
+            Mathf.Min((goals + extras) * detour / fullVanShare, mostForExtras), goals * detour / goalsShare);
 
         if (DataManager.Instance.IsPreview)
-            Debug.Log("Noise budget: " + budget.ToString("0.0") + ", goals take " + taken + ", other loot " + rest.Count);
+        {
+            Debug.Log("Noise budget: " + budget.ToString("0.0") + ", " + taken + " goals make " + goals.ToString("0.0")
+                + ", other loot " + string.Join(" ", rest.ConvertAll(loot => Noise(loot, ways[loot]).ToString("0.0")).ToArray()));
+        }
 
         return budget;
     }
