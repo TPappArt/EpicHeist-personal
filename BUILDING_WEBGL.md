@@ -114,6 +114,7 @@ The build is roughly tens of MB, so a "Click to play" cover that loads the ifram
 
 - **Levels 10 to 15:** `Assets/Scripts/Levels/LevelCatalog.cs`. Each one picks a building, a room from an existing level for each corner of it, hazards, colours and goals. Keep the goals that need van space at 3 or fewer.
 - **Places on the map:** `Assets/Scripts/Locations/LocationCatalog.cs`: name, jobs, and where the pin sits. Jobs come strictly one after the other, and a place opens when every job of the one before is done. `Tools/Models/city_map.py` draws the map itself, the game draws the route on it.
+- **Noise:** `Assets/Scripts/Levels/NoiseBudget.cs` works out for every level how much noise fills the bar: the goals plus some quieter loot for a first van come to 90% without upgrades, and the goals alone to 75% at most. New levels need no number.
 - **Cameras and motion sensors:** `b.camera` and `b.sensor` in the building scripts. Run `python3 check_security.py` in `Tools/Models` afterwards: it says for each of them whether it watches the way to the loot, and whether a careful player still gets past.
 - **Buildings (levels 16 and up):** laid out in `Tools/Models/buildings.py`. Run `python3 buildings.py` there to write `Assets/Resources/Buildings`, or `python3 buildings.py /tmp/b_` to also render pictures of them.
 - **Flats, shops, offices, gang houses and special jobs (levels 19 to 33):** laid out in `Tools/Models/city_buildings.py`, with their props in `props_city.py`. `python3 check_buildings.py` reports loot nobody can reach, furniture that overlaps and guards that walk through things.
@@ -134,7 +135,7 @@ To look at one level, add to the address of the game (nothing is saved in this m
 - `?level=12&clothes=door` puts the hidden clothes just inside the front door.
 - `?level=12&clothes=all` fills the wardrobe.
 - `?level=16&crew=all` brings Fingers along with all his skills. 16 is the bank, 17 the prison, 18 the castle, 19 to 21 the flats, 22 to 24 the shops, 25 to 27 the offices, 28 to 30 the gang houses, 31 the power plant, 32 the museum, 33 the police station.
-- `&calm=1` with a level makes guards and cameras ignore you, and shows your position in the console.
+- `&calm=1` with a level makes guards and cameras ignore you, and shows your position and the noise in the console.
 - `?hideout=3` opens the hideout with the first three places on the map finished. The comic after loading is left out in all of these.
 - `?hideout=3&talk=17` shows what comes after level 17: its comic, the stars and the talk. `&decor=all` furnishes the garage.
 

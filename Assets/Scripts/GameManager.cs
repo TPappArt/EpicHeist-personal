@@ -89,6 +89,10 @@ public class GameManager : MonoBehaviour
 
     private int currentObjCount = 0;
     private float slowDownTimeUpgrade = 0f;
+    private float coffeeShare = 1f;
+
+    // Beginners get more time to run.
+    private const float firstEscapeTime = 18f;
     private Coroutine bonusTimeCo;
 
     // Every character upgrade lets the player make this much more noise.
@@ -171,6 +175,9 @@ public class GameManager : MonoBehaviour
         else
             Instantiate(Resources.Load(ConstantStrings.LevelPathString + (levelIndex + 1).ToString()));
 
+        if (levelIndex == 0)
+            TimeTillCopsArrive = firstEscapeTime;
+
         TimeTillCopsArrive += Crew.ExtraEscapeTime;
 
         HideClothes();
@@ -185,6 +192,7 @@ public class GameManager : MonoBehaviour
         gameObject.AddComponent<Banter>();
 
         ObjectivesManager.Instance.InitObjectiveManager(levelIndex);
+        SetNoiseBudget();
         PrepareStars();
         UpdateObjectiveAndObjCount(0, -2);
 
@@ -211,6 +219,18 @@ public class GameManager : MonoBehaviour
 
         if (building.EscapeTime > 0f)
             TimeTillCopsArrive = building.EscapeTime;
+    }
+
+    // The coffee was made for the time set in the scene, so it takes the same part of the bar as before.
+    private void SetNoiseBudget()
+    {
+        float budget = NoiseBudget.Measure(vanBaseCapacity);
+
+        if (budget <= 0f)
+            return;
+
+        coffeeShare = budget / TimeTillCopsCall;
+        TimeTillCopsCall = budget;
     }
 
     private void HideClothes()
@@ -764,7 +784,7 @@ public class GameManager : MonoBehaviour
         if (bonusTimeCo != null)
             StopCoroutine(bonusTimeCo);
 
-        bonusTimeCo = StartCoroutine(ApplyBonusTimeCo(gameplayTimer - value));
+        bonusTimeCo = StartCoroutine(ApplyBonusTimeCo(gameplayTimer - value * coffeeShare));
     }
 
     private IEnumerator ApplyBonusTimeCo(float totalValue)

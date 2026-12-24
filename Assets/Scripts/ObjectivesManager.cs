@@ -195,6 +195,9 @@ public class ObjectivesManager : MonoBehaviour
         return objective;
     }
 
+    /// <summary>What the job still asks for.</summary>
+    public ObjCountAndIndexesClass[] Goals { get { return currentObjective.ObjCountAndIndexes; } }
+
     /// <summary>How many things the van has to take for the job.</summary>
     public int ItemsForVan
     {
