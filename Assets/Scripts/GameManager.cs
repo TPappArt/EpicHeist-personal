@@ -96,7 +96,7 @@ public class GameManager : MonoBehaviour
     private Coroutine bonusTimeCo;
 
     // Every character upgrade lets the player make this much more noise.
-    private const float silencePerUpgrade = 0.025f;
+    public const float SilencePerUpgrade = 0.025f;
 
     //currency anim
     private float gatheredCurrencyCounter = 0;
@@ -160,7 +160,7 @@ public class GameManager : MonoBehaviour
         else
             vanMaxObjCapacity = 2;
 
-        slowDownTimeUpgrade = 1f + DataManager.Instance.RequestCharacterLevelUpgradeIndex() * silencePerUpgrade + Crew.ExtraSilence + Gear.ExtraSilence;
+        slowDownTimeUpgrade = 1f + DataManager.Instance.RequestCharacterLevelUpgradeIndex() * SilencePerUpgrade + Crew.ExtraSilence + Gear.ExtraSilence;
 
         UpdateCurrency(0);
 
@@ -224,7 +224,7 @@ public class GameManager : MonoBehaviour
     // The coffee was made for the time set in the scene, so it takes the same part of the bar as before.
     private void SetNoiseBudget()
     {
-        float budget = NoiseBudget.Measure(vanBaseCapacity);
+        float budget = NoiseBudget.Measure(vanBaseCapacity, LocationCatalog.ProgressOf(levelIndex));
 
         if (budget <= 0f)
             return;
@@ -478,6 +478,7 @@ public class GameManager : MonoBehaviour
 
         if (gameplayTimer >= TimeTillCopsCall)
         {
+            ShowToast("Too loud! Upgrade your character to be quieter.");
             OnCopsArriving();
             return;
         }

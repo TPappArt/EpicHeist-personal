@@ -87,7 +87,7 @@ public class ValuableObject : MonoBehaviour
     public float NoiseFrequency { get { return noiseFrequency; } }
 
     /// <summary>The part of the walking speed that is left with this in hand.</summary>
-    public float CarrySpeed(int characterUpgrades)
+    public float CarrySpeed(float characterUpgrades)
     {
         return Mathf.Clamp(baseSpeed + (characterUpgrades + 1) / 20f, 0f, 0.8f);
     }

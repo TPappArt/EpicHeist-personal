@@ -90,6 +90,29 @@ public static class LocationCatalog
         }
     };
 
+    /// <summary>
+    /// How far along the road to the castle a job is: 0 for the first one, 1 for the last. A side
+    /// job is as far as the first job of the place that comes after it.
+    /// </summary>
+    public static float ProgressOf(int job)
+    {
+        Location place = All[IndexOfJob(job)];
+        int before = place.IsSideJob ? 0 : Array.IndexOf(place.Jobs, job), all = 0;
+
+        for (int i = 0; i < All.Length; ++i)
+        {
+            if (All[i].IsSideJob)
+                continue;
+
+            all += All[i].Jobs.Length;
+
+            if (place.IsSideJob ? i <= place.After : i < IndexOfJob(job))
+                before += All[i].Jobs.Length;
+        }
+
+        return before / (all - 1f);
+    }
+
     public static int IndexOfJob(int job)
     {
         return Array.FindIndex(All, location => Array.IndexOf(location.Jobs, job) >= 0);
