@@ -306,12 +306,12 @@ public class GameManager : MonoBehaviour
     }
 
     /// <summary>Shows a short message in the middle of the screen for a few seconds.</summary>
-    public void ShowToast(string message)
+    public void ShowToast(string message, float height = 110f)
     {
         TextMeshProUGUI toast = Instantiate(levelText, gameCanvasObj.transform);
         RectTransform rect = toast.rectTransform;
         rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 0.5f);
-        rect.anchoredPosition = new Vector2(0f, 110f);
+        rect.anchoredPosition = new Vector2(0f, height);
         rect.sizeDelta = new Vector2(340f, 90f);
 
         toast.text = message;
@@ -478,7 +478,8 @@ public class GameManager : MonoBehaviour
 
         if (gameplayTimer >= TimeTillCopsCall)
         {
-            ShowToast("Too loud! Upgrade your character to be quieter.");
+            // Lower than usual: everybody starts shouting in the middle of the screen now.
+            ShowToast("Too loud! Upgrade your character to be quieter.", -250f);
             OnCopsArriving();
             return;
         }
