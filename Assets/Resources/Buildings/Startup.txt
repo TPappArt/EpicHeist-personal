@@ -44,6 +44,6 @@ item 16 4.6 0 -7 0
 cash -2.8 0 -6.2
 look uniform
 guard 2 0 -2.6 -6.5 0 -2.6 -6.5 0 0.1 2 0 0.1
-camera 4.6 0 -9.6 290 345
+camera -1.43 0 -10.15 135 225
 goal 2 0 47 servers
 goal 1 0 48 laptop

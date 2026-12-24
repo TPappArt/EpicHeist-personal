@@ -25,11 +25,11 @@ public static class LocationProgress
         }
         else if (data.HasLocations == 1)
         {
-            MoveFromFirstMap(data);
+            // The first map had other places; what was taken from them says nothing about these.
+            data.LocationTake = new int[LocationCatalog.All.Length];
         }
 
         Array.Resize(ref data.LocationTake, LocationCatalog.All.Length);
-        Array.Resize(ref data.OpenPlaces, LocationCatalog.All.Length);
         Array.Resize(ref data.JobStars, LevelCatalog.TotalLevels);
         Array.Resize(ref data.Gear, Gear.All.Length);
 
@@ -43,54 +43,44 @@ public static class LocationProgress
         data.HasLocations = currentMap;
     }
 
-    // The first map had seven places. Whatever could be visited there stays open.
-    private static void MoveFromFirstMap(DataManager.GlobalData data)
-    {
-        int[] places = { LocationCatalog.Maple, LocationCatalog.Apartments, LocationCatalog.Bank, LocationCatalog.Market,
-            LocationCatalog.Prison, LocationCatalog.Downtown, LocationCatalog.Castle };
-        int[] targets = { 900, 900, 600, 1000, 0, 2000, 0 };
-        int[][] jobs = { new[] { 0, 1, 2 }, new[] { 3, 4, 5 }, new[] { 15 }, new[] { 6, 7, 8 }, new[] { 16 }, new[] { 9, 10, 11, 12, 13, 14 }, new[] { 17 } };
-
-        int[] oldTake = data.LocationTake;
-        data.LocationTake = new int[LocationCatalog.All.Length];
-        data.OpenPlaces = new int[LocationCatalog.All.Length];
-
-        for (int i = 0; i < places.Length && i < oldTake.Length; ++i)
-        {
-            data.LocationTake[places[i]] = oldTake[i];
-            bool isDone = jobs[i].Any(job => data.JobWins[job] > 0) && oldTake[i] >= targets[i];
-
-            if (isDone && i + 1 < places.Length)
-                data.OpenPlaces[places[i + 1]] = 1;
-        }
-    }
-
+    /// <summary>A place is done when every one of its jobs is.</summary>
     public static bool IsDone(int location)
     {
-        LocationCatalog.Location place = LocationCatalog.All[location];
-        return Data.JobWins[place.Jobs.Last()] > 0 && Data.LocationTake[location] >= place.Target;
+        return LocationCatalog.All[location].Jobs.All(job => Data.JobWins[job] > 0);
     }
 
+    /// <summary>
+    /// Places open strictly one after the other. A save from when jobs could be skipped keeps
+    /// the later places it was in, but only for doing the finished jobs again.
+    /// </summary>
     public static bool IsOpen(int location)
     {
-        if (location == 0 || Data.OpenPlaces[location] == 1 || Wins(location) > 0)
-            return true;
+        return Wins(location) > 0 || IsReached(location);
+    }
 
-        if (LocationCatalog.All[location].IsSideJob && !Crew.IsFree)
-            return false;
+    private static bool IsReached(int location)
+    {
+        LocationCatalog.Location place = LocationCatalog.All[location];
 
-        if (LocationCatalog.All[location].IsSideJob)
-            return IsDone(Before(location));
+        if (place.IsSideJob)
+            return Crew.IsFree && IsReached(place.After) && IsDone(place.After);
 
-        // Saves from the first map can have a later place done already, which skips nothing.
         return Enumerable.Range(0, location).All(IsDone);
     }
 
-    /// <summary>The place that has to be finished to open this one.</summary>
+    /// <summary>The first place on the way to this one that is not finished yet.</summary>
     public static int Before(int location)
     {
         LocationCatalog.Location place = LocationCatalog.All[location];
-        return place.IsSideJob ? place.After : location - 1;
+        int last = place.IsSideJob ? place.After : location - 1;
+
+        for (int i = 0; i < last; ++i)
+        {
+            if (!IsDone(i))
+                return i;
+        }
+
+        return last;
     }
 
     public static int Wins(int location)
@@ -98,40 +88,35 @@ public static class LocationProgress
         return LocationCatalog.All[location].Jobs.Sum(job => Data.JobWins[job]);
     }
 
-    /// <summary>
-    /// The job done least often, so a place is played through before anything repeats. The
-    /// last job of a place waits until the rest brought in enough.
-    /// </summary>
+    public static int JobsDone(int location)
+    {
+        return LocationCatalog.All[location].Jobs.Count(job => Data.JobWins[job] > 0);
+    }
+
+    /// <summary>The first job that was not done yet. When there is none, the one done least often.</summary>
     public static int NextJob(int location)
     {
-        LocationCatalog.Location place = LocationCatalog.All[location];
-        int last = place.Jobs.Last();
-        IEnumerable<int> jobs = place.Jobs;
+        int[] jobs = LocationCatalog.All[location].Jobs;
 
-        if (Data.JobWins[last] == 0 && place.Jobs.Length > 1)
-        {
-            if (Data.LocationTake[location] >= place.Target)
-                return last;
-
-            jobs = place.Jobs.Where(job => job != last);
-        }
+        if (!IsReached(location))
+            jobs = jobs.Where(job => Data.JobWins[job] > 0).DefaultIfEmpty(jobs[0]).ToArray();
 
         return jobs.OrderBy(job => Data.JobWins[job]).First();
     }
 
-    /// <summary>Can this job be picked? The next one can, and every one that was done before.</summary>
+    /// <summary>Can this job be picked? Every one that was done before can, and the next one in line.</summary>
     public static bool CanPick(int job)
     {
         int location = LocationCatalog.IndexOfJob(job);
-        return IsOpen(location) && (Data.JobWins[job] > 0 || NextJob(location) == job);
+        return Data.JobWins[job] > 0 || (IsReached(location) && NextJob(location) == job);
     }
 
-    /// <summary>The furthest place on the way to the castle that is open and not done yet, or the castle.</summary>
+    /// <summary>The first place on the way to the castle that is not done yet, or the castle.</summary>
     public static int Suggested()
     {
         for (int i = 0; i < LocationCatalog.MainPlaces; ++i)
         {
-            if (IsOpen(i) && !IsDone(i))
+            if (!IsDone(i))
                 return i;
         }
 

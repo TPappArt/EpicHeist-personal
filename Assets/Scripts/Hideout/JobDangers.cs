@@ -33,6 +33,7 @@ public static class JobDangers
             {
                 guards += line.Kind == "guard" ? 1 : 0;
                 cameras += line.Kind == "camera" ? 1 : 0;
+                sensors += line.Kind == "sensor" ? 1 : 0;
             }
         }
         else if (LevelCatalog.IsComposed(job))

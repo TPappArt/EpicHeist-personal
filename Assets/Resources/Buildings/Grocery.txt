@@ -44,6 +44,6 @@ item 22 3.4 0 -8.4 0
 loot money_bag 33 0.2 0 -8.4 0 0.5 0.57 0.5
 item 2 3.4 0 -5.5 90
 cash 0.2 0 -5.5
-camera 3.6 0 4.6 190 260
+camera -9.85 0 2.57 20 110
 goal 2 0 55 cheese wheels
 goal 1 0 14 cash register

@@ -66,7 +66,6 @@ public class DataManager : MonoBehaviour
         public int CurrentJob = 0;
         public int[] JobWins = new int[0]; // Times each level was won
         public int[] LocationTake = new int[0]; // Money taken from each place
-        public int[] OpenPlaces = new int[0]; // 1 for places that were open on the first map
         public int HintsShown = 0; // One bit for each hint about guards, cameras and sensors
         //The prisoner
         public int CrewFreed = 0;
@@ -191,8 +190,6 @@ public class DataManager : MonoBehaviour
 
         for (int i = 0; i < Mathf.Min(placesDone, LocationCatalog.All.Length); ++i)
         {
-            CurrentGlobalData.LocationTake[i] = LocationCatalog.All[i].Target;
-
             foreach (int job in LocationCatalog.All[i].Jobs)
             {
                 CurrentGlobalData.JobWins[job] = 1;

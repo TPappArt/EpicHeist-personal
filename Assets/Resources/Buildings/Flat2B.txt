@@ -40,5 +40,6 @@ item 28 -0.9 0 -5.6 0
 item 10 -1.6 0 -2.3 90
 item 19 -1.6 0.62 -2.3 270
 loot gnome 56 1.5 0 -0.7 0 0.36 0.78 0.34
+camera -2.6 0 0.15 -45 45
 goal 1 0 44 guitar
 goal 1 0 48 laptop

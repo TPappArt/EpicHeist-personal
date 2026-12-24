@@ -66,8 +66,8 @@ item 9 -3 0 -9.2 180
 loot evidence 35 3.9 0 -9.3 0 0.53 0.45 0.4
 coffee -3.4 0 -5.4
 guard 1.7 0 -8.6 1.7 0 -2.4 -8.4 0 -2.4
-camera -9.7 0 4.6 100 170
-camera 4.6 0 -4.2 230 300
+camera -0.15 0 0.18 200 290
+camera -3.05 0 -4.45 -45 45
 escape 16
 goal 2 0 33 money bags
 goal 1 0 14 cash register
