@@ -1,0 +1,84 @@
+# Builds the browser version of Cousin Jimmy (TPappArt/CousinJimmy-personal) with the
+# Unity secrets of this repository. It lives only on this branch, apart from Epic Heist.
+# To build again: put the Cousin Jimmy commit in BUILD and push this branch.
+# The result goes to the cousin-jimmy-pages branch.
+name: Build Cousin Jimmy
+
+on:
+  push:
+    branches: [cousin-jimmy-build]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: cousin-jimmy-build
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          df -h /
+
+      - uses: actions/checkout@v4
+        with:
+          path: recipe
+
+      - name: Read which commit to build
+        id: game
+        run: |
+          commit=$(tr -d '[:space:]' < recipe/BUILD)
+          echo "$commit" | grep -qxE '[0-9a-f]{40}'
+          echo "commit=$commit" >> "$GITHUB_OUTPUT"
+          rm -rf recipe
+
+      - uses: actions/checkout@v4
+        with:
+          repository: TPappArt/CousinJimmy-personal
+          ref: ${{ steps.game.outputs.commit }}
+          persist-credentials: false
+
+      - uses: actions/cache@v4
+        with:
+          path: Library
+          key: Library-CousinJimmy-${{ hashFiles('Assets/**', 'Packages/**', 'ProjectSettings/**') }}
+          restore-keys: Library-CousinJimmy-
+
+      - uses: game-ci/unity-builder@v4
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          unityVersion: 2020.1.6f1
+          targetPlatform: WebGL
+          buildName: CousinJimmy
+          buildMethod: WebGLBuilder.BuildForCI
+          allowDirtyBuild: true
+
+      # Without this a returning player's browser can mix cached files of the last build
+      # with files of the new one, and the page crashes.
+      - name: Give each build its own file addresses
+        run: |
+          sudo sed -i -E 's#(/CousinJimmy\.[a-z.]+)"#\1?v=${{ steps.game.outputs.commit }}"#' Builds/WebGL/CousinJimmy/index.html
+          grep -c 'v=${{ steps.game.outputs.commit }}' Builds/WebGL/CousinJimmy/index.html | grep -qx 4
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CousinJimmy-WebGL
+          path: Builds/WebGL/CousinJimmy
+          if-no-files-found: error
+
+      # Never gh-pages: that is Epic Heist.
+      - uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: Builds/WebGL/CousinJimmy
+          publish_branch: cousin-jimmy-pages
+          force_orphan: true
+          commit_message: "WebGL build ${{ steps.game.outputs.commit }}"
