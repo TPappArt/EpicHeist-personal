@@ -15,11 +15,11 @@ public static class Gear
 
     public static readonly Item[] All =
     {
-        new Item { Name = "Woolly Socks", Text = "You make 10% less noise.", Icon = "socks", Prices = new[] { 150, 450, 1100 } },
-        new Item { Name = "Sticky Gloves", Text = "You grab things 15% faster.", Icon = "gloves", Prices = new[] { 200, 600, 1400 } },
-        new Item { Name = "Big Thermos", Text = "Coffee works 25% better.", Icon = "thermos", Prices = new[] { 180, 500, 1200 } },
-        new Item { Name = "Fast Sneakers", Text = "You walk 5% faster.", Icon = "sneakers", Prices = new[] { 250, 700, 1600 } },
-        new Item { Name = "Vinnie's Scales", Text = "Everything sells for 5% more.", Icon = "scales", Prices = new[] { 300, 900, 1800, 3500 } }
+        new Item { Name = "Woolly Socks", Text = "You make 10% less noise.", Icon = "socks", Prices = new[] { 750, 2250, 5500 } },
+        new Item { Name = "Sticky Gloves", Text = "You grab things 15% faster.", Icon = "gloves", Prices = new[] { 1000, 3000, 7000 } },
+        new Item { Name = "Big Thermos", Text = "Coffee works 25% better.", Icon = "thermos", Prices = new[] { 900, 2500, 6000 } },
+        new Item { Name = "Fast Sneakers", Text = "You walk 5% faster.", Icon = "sneakers", Prices = new[] { 1250, 3500, 8000 } },
+        new Item { Name = "Vinnie's Scales", Text = "Everything sells for 5% more.", Icon = "scales", Prices = new[] { 1500, 4500, 9000, 17500 } }
     };
 
     private static int[] Levels { get { return DataManager.Instance.CurrentGlobalData.Gear; } }

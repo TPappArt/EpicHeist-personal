@@ -10,6 +10,8 @@ public static class HidingSpots
     private const float step = 0.25f;
     private const float minX = -9.75f, minZ = -10f;
     private const int columns = 59, rows = 60;
+    private const float reach = 0.9f;
+    private const float stairLength = 3.6f;
     private static readonly Vector3 frontDoor = new Vector3(-5f, 0f, 4f);
 
     /// <summary>
@@ -40,7 +42,8 @@ public static class HidingSpots
     /// <summary>Every spot that can be walked to from the start, on the same floor.</summary>
     private static List<Vector3> Reachable(Vector3 from)
     {
-        List<Collider> guards = SwitchOffGuards();
+        // Guards walk on, so one that happens to stand in a doorway does not close it.
+        List<Collider> guards = SwitchOff<SleepyManScript>();
         Physics.SyncTransforms();
 
         List<Vector3> found = new List<Vector3>();
@@ -77,17 +80,127 @@ public static class HidingSpots
         return found;
     }
 
-    /// <summary>Guards walk on, so one that happens to stand in a doorway does not close it.</summary>
-    private static List<Collider> SwitchOffGuards()
+    private static List<Collider> SwitchOff<T>() where T : Component
     {
-        List<Collider> guards = new List<Collider>();
+        List<Collider> colliders = new List<Collider>();
 
-        foreach (SleepyManScript guard in Object.FindObjectsOfType<SleepyManScript>())
-            guards.AddRange(guard.GetComponentsInChildren<Collider>());
+        foreach (T owner in Object.FindObjectsOfType<T>())
+            colliders.AddRange(owner.GetComponentsInChildren<Collider>());
 
-        guards.RemoveAll(collider => !collider.enabled);
-        guards.ForEach(collider => collider.enabled = false);
-        return guards;
+        colliders.RemoveAll(collider => !collider.enabled);
+        colliders.ForEach(collider => collider.enabled = false);
+        return colliders;
+    }
+
+    /// <summary>How far each piece of loot is from the front door, on foot. Leaves out what cannot be reached.</summary>
+    public static Dictionary<ValuableObject, float> WaysToDoor()
+    {
+        List<Collider> locks = SwitchOff<Door>();
+        List<Collider> guards = SwitchOff<SleepyManScript>();
+        Physics.SyncTransforms();
+
+        ValuableObject[] allLoot = Object.FindObjectsOfType<ValuableObject>();
+        Dictionary<ValuableObject, float> ways = new Dictionary<ValuableObject, float>();
+        List<Vector3> landings = Building.Current != null ? Building.Current.Landings : new List<Vector3>();
+        Vector3 start = frontDoor;
+        float before = 0f;
+
+        for (int floor = 0; floor <= landings.Count; ++floor)
+        {
+            Dictionary<Vector2Int, float> walked = Walk(start);
+
+            foreach (ValuableObject loot in allLoot)
+            {
+                Bounds bounds = loot.GetComponent<Collider>().bounds;
+
+                if (bounds.min.y < start.y - 0.5f || bounds.min.y > start.y + 2.2f)
+                    continue;
+
+                float way = Nearest(walked, bounds, start.y);
+
+                if (way < float.MaxValue)
+                    ways[loot] = before + way;
+            }
+
+            if (floor == landings.Count)
+                break;
+
+            // The foot of the stairs is right under where they come out, a stair length towards the door.
+            Vector3 foot = new Vector3(landings[floor].x, start.y, landings[floor].z + stairLength);
+            float toStairs = Nearest(walked, new Bounds(foot, Vector3.one * 0.5f), start.y);
+
+            if (toStairs == float.MaxValue)
+                break;
+
+            before += toStairs + stairLength;
+            start = landings[floor];
+        }
+
+        guards.ForEach(collider => collider.enabled = true);
+        locks.ForEach(collider => collider.enabled = true);
+        return ways;
+    }
+
+    // The walk to the spot next to something, or MaxValue when nobody gets close enough to grab it.
+    private static float Nearest(Dictionary<Vector2Int, float> walked, Bounds bounds, float height)
+    {
+        float best = float.MaxValue;
+
+        foreach (KeyValuePair<Vector2Int, float> cell in walked)
+        {
+            Vector3 position = ToWorld(cell.Key, height);
+            Vector3 offset = bounds.ClosestPoint(position) - position;
+            offset.y = 0f;
+
+            if (offset.magnitude < reach)
+                best = Mathf.Min(best, cell.Value + offset.magnitude);
+        }
+
+        return best;
+    }
+
+    /// <summary>The length of the shortest way to every spot of a floor, diagonals too.</summary>
+    private static Dictionary<Vector2Int, float> Walk(Vector3 from)
+    {
+        Dictionary<Vector2Int, float> walked = new Dictionary<Vector2Int, float>();
+        Dictionary<Vector2Int, bool> free = new Dictionary<Vector2Int, bool>();
+        Queue<Vector2Int> open = new Queue<Vector2Int>();
+
+        Vector2Int start = new Vector2Int(
+            Mathf.RoundToInt((from.x - minX) / step), Mathf.RoundToInt((from.z - minZ) / step));
+        walked[start] = 0f;
+        open.Enqueue(start);
+
+        while (open.Count > 0)
+        {
+            Vector2Int cell = open.Dequeue();
+
+            for (int x = -1; x <= 1; ++x)
+            {
+                for (int y = -1; y <= 1; ++y)
+                {
+                    Vector2Int next = cell + new Vector2Int(x, y);
+                    float way = walked[cell] + step * Mathf.Sqrt(x * x + y * y);
+                    float known;
+                    bool isFree;
+
+                    if (next.x < 0 || next.y < 0 || next.x >= columns || next.y >= rows
+                        || (walked.TryGetValue(next, out known) && known <= way + 0.001f))
+                        continue;
+
+                    if (!free.TryGetValue(next, out isFree))
+                        free[next] = isFree = IsFree(ToWorld(next, from.y), 0.22f);
+
+                    if (!isFree)
+                        continue;
+
+                    walked[next] = way;
+                    open.Enqueue(next);
+                }
+            }
+        }
+
+        return walked;
     }
 
     /// <summary>
@@ -97,13 +210,7 @@ public static class HidingSpots
     public static void LogLoot()
     {
         // Locks do not count, only walls and furniture.
-        List<Collider> locks = new List<Collider>();
-
-        foreach (Door door in Object.FindObjectsOfType<Door>())
-            locks.Add(door.GetComponent<Collider>());
-
-        locks.RemoveAll(collider => !collider.enabled);
-        locks.ForEach(collider => collider.enabled = false);
+        List<Collider> locks = SwitchOff<Door>();
 
         List<Vector3> reachable = Reachable();
 
