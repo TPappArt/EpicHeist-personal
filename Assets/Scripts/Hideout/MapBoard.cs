@@ -312,37 +312,22 @@ public class MapBoard : MonoBehaviour
             return "Somebody has to ask you for this first. Somebody who is still in prison.";
 
         int number = LocationProgress.Before(location);
-        LocationCatalog.Location before = LocationCatalog.All[number];
-
-        if (!LocationProgress.IsOpen(number))
-            return LocationCatalog.All[location].IsSideJob ? "Finish " + before.Name + " first." : "Finish the places before this one first.";
-
-        int missing = before.Target - Taken(number);
-        string story = StoryCatalog.TitleOf(LocationProgress.NextJob(number));
-
-        return missing > 0
-            ? "Take " + missing + " more from " + before.Name + ", then do the big job there."
-            : "Do the big job at " + before.Name + " first: " + story + ".";
+        return "Finish every job in " + LocationCatalog.All[number].Name + " first. " + JobsDone(number) + ".";
     }
 
     private static string Progress(int location)
     {
-        LocationCatalog.Location place = LocationCatalog.All[location];
+        string stars = "Stars: " + Stars.OfPlace(location) + " of " + Stars.MostOfPlace(location);
 
         if (LocationProgress.IsDone(location))
-            return "Stars: " + Stars.OfPlace(location) + " of " + Stars.MostOfPlace(location);
+            return stars;
 
-        if (place.Target == 0)
-            return "The big one. Take your time.";
-
-        return Taken(location) >= place.Target
-            ? "The big job is open!"
-            : "Taken: " + Taken(location) + " of " + place.Target + " for the big job";
+        return LocationCatalog.All[location].Jobs.Length == 1 ? "The big one. Take your time." : JobsDone(location) + ". " + stars;
     }
 
-    private static int Taken(int location)
+    private static string JobsDone(int location)
     {
-        return DataManager.Instance.CurrentGlobalData.LocationTake[location];
+        return LocationProgress.JobsDone(location) + " of " + LocationCatalog.All[location].Jobs.Length + " jobs done";
     }
 
     private void Rob()

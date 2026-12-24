@@ -3,8 +3,8 @@ using UnityEngine;
 
 /// <summary>
 /// The places on the hideout's map, from your own street over the river and up to Sal's
-/// castle. Each main place is a chapter of the story in StoryCatalog. They open one after the
-/// other, once enough was taken from the one before and its last job is done. The side jobs for
+/// castle. Each main place is a chapter of the story in StoryCatalog. The jobs come one after the
+/// other, and a place opens when every job of the one before is done. The side jobs for
 /// Fingers come after them in the list. Jobs are level indexes, starting at 0; see LevelCatalog.
 /// </summary>
 public static class LocationCatalog
@@ -15,8 +15,6 @@ public static class LocationCatalog
         public string Blurb;
         /// <summary>In the order in which they are offered. The last one is the big one.</summary>
         public int[] Jobs;
-        /// <summary>Money to take here before the last job, and with it the next place, comes up.</summary>
-        public int Target;
         /// <summary>Place of the pin on the map, 0 to 1 from the bottom left. city_map.py draws the same spots.</summary>
         public Vector2 Pin;
         /// <summary>For side jobs: the place that has to be finished first, and what Fingers does in return.</summary>
@@ -35,42 +33,42 @@ public static class LocationCatalog
         new Location
         {
             Name = "Maple Street", Blurb = "Your own street, across the river from the castle. Everybody here owes Sal money.",
-            Jobs = new[] { 0, 1, 2 }, Target = 500, Pin = new Vector2(0.20f, 0.21f)
+            Jobs = new[] { 0, 1, 2 }, Pin = new Vector2(0.20f, 0.21f)
         },
         new Location
         {
             Name = "Birchwood Flats", Blurb = "Sal owns every flat. Somebody in here knows a way into his castle.",
-            Jobs = new[] { 18, 3, 19, 4, 20 }, Target = 1200, Pin = new Vector2(0.44f, 0.225f)
+            Jobs = new[] { 18, 3, 19, 4, 20 }, Pin = new Vector2(0.44f, 0.225f)
         },
         new Location
         {
             Name = "Riverside Prison", Blurb = "Fingers Finnegan built the locks of the castle. Get the key, then get Fingers out.",
-            Jobs = new[] { LevelCatalog.Prison }, Target = 0, Pin = new Vector2(0.63f, 0.37f)
+            Jobs = new[] { LevelCatalog.Prison }, Pin = new Vector2(0.63f, 0.37f)
         },
         new Location
         {
             Name = "Market Street", Blurb = "Every shop pays Sal for protection. Take his shops away.",
-            Jobs = new[] { 21, 22, 12, 6, 11, 23 }, Target = 2500, Pin = new Vector2(0.87f, 0.19f)
+            Jobs = new[] { 21, 22, 12, 6, 11, 23 }, Pin = new Vector2(0.87f, 0.19f)
         },
         new Location
         {
             Name = "Downtown", Blurb = "Sal's office side of the river. Find out what he is so afraid of.",
-            Jobs = new[] { 24, 9, 25, 7, 10, 13, 26 }, Target = 4000, Pin = new Vector2(0.70f, 0.62f)
+            Jobs = new[] { 24, 9, 25, 7, 10, 13, 26 }, Pin = new Vector2(0.70f, 0.62f)
         },
         new Location
         {
             Name = "First City Bank", Blurb = "Box 1974 is behind the big round door. That's where Sal keeps his secret.",
-            Jobs = new[] { LevelCatalog.Bank }, Target = 0, Pin = new Vector2(0.43f, 0.56f)
+            Jobs = new[] { LevelCatalog.Bank }, Pin = new Vector2(0.43f, 0.56f)
         },
         new Location
         {
             Name = "Gang Quarter", Blurb = "Three gangs guard the road up to the castle. Go through all of them.",
-            Jobs = new[] { 27, 8, 28, 5, 14, 29 }, Target = 5000, Pin = new Vector2(0.13f, 0.52f)
+            Jobs = new[] { 27, 8, 28, 5, 14, 29 }, Pin = new Vector2(0.13f, 0.52f)
         },
         new Location
         {
             Name = "Sal's Castle", Blurb = "Three floors, tired guards and Grandma on the wall.",
-            Jobs = new[] { LevelCatalog.Castle }, Target = 0, Pin = new Vector2(0.47f, 0.87f)
+            Jobs = new[] { LevelCatalog.Castle }, Pin = new Vector2(0.47f, 0.87f)
         },
         new Location
         {

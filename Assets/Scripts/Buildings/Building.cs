@@ -101,7 +101,10 @@ public class Building : MonoBehaviour
                     PlaceCopy(LevelPieces.Find("P_Cup"), line.Vector(0), 0f, storey);
                     break;
                 case "camera":
-                    PlaceCamera(line, storey);
+                    PlaceWatcher("SurveillanceCamera (2)", line, storey);
+                    break;
+                case "sensor":
+                    PlaceWatcher("MotionDetector", line, storey);
                     break;
                 case "guard":
                     PlaceGuard(line, look, storey);
@@ -246,9 +249,10 @@ public class Building : MonoBehaviour
         return bottom;
     }
 
-    private static void PlaceCamera(BuildingFile.Line line, Transform storey)
+    // Cameras and motion sensors: a place on a wall and the two directions to turn between.
+    private static void PlaceWatcher(string piece, BuildingFile.Line line, Transform storey)
     {
-        GameObject original = LevelPieces.Find("SurveillanceCamera (2)");
+        GameObject original = LevelPieces.Find(piece);
 
         if (original == null)
             return;

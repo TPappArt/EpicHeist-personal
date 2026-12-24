@@ -112,6 +112,10 @@ class Building:
     def camera(self, x, z, a, b):
         self.put('camera', x, self.y, z, a, b)
 
+    def sensor(self, x, z, a, b):
+        """A motion sensor on a wall: it only notices people who walk. Turns between two directions, like a camera."""
+        self.put('sensor', x, self.y, z, a, b)
+
     def guard(self, *points):
         self.put('guard', *[v for x, z in points for v in (x, self.y, z)])
 
@@ -218,8 +222,8 @@ def bank():
     b.loot('evidence', 3.9, -9.3)
     b.coffee(-3.4, -5.4)
     b.guard((1.7, -8.6), (1.7, -2.4), (-8.4, -2.4))
-    b.camera(-9.7, 4.6, 100, 170)
-    b.camera(4.6, -4.2, 230, 300)
+    b.camera(-.15, .18, 200, 290)
+    b.camera(-3.05, -4.45, -45, 45)
     b.put('escape', 16)
     b.goal('money bags', 2, False, 33)
     b.goal('cash register', 1, False, 14)
@@ -282,7 +286,7 @@ def prison():
     b.coffee(4.4, -1.0)
     b.guard((-9.2, -3.1), (4.2, -3.1))
     b.guard((-1.0, 3.6), (-1.0, 1.5), (-3.4, 1.5))
-    b.camera(4.6, -5.6, 235, 290)
+    b.camera(-4.3, -.15, 135, 225)
     b.put('escape', 18)
     b.put('opening', 'Break out')
     b.goal('Fingers', 1, True, PRISONER)
@@ -334,6 +338,7 @@ def castle():
     b.cash(4.2, -1.0)
     b.guard((-7.6, -3.6), (-7.6, .8), (-2.4, .8), (-2.4, -7.6))
     b.guard((2.4, 2.4), (2.4, -7.2))
+    b.sensor(-9.85, 1.37, 45, 135)
     # First floor: bedroom, library and gallery. The hole is over the stairs.
     b.storey(1, wood)
     b.ground(-10, -9, -5.65, 0)
@@ -366,8 +371,8 @@ def castle():
     b.stairs(3.6, -2.4)
     b.well(-5.0, -2.4)
     b.item(26, 4.55, -.8, -90)
-    b.guard((-4.9, -6.6), (.6, -6.6), (.6, -1.4))
-    b.camera(4.6, -8.6, 280, 340)
+    b.guard((.6, -1.4), (.6, -6.6), (-2.2, -6.6))
+    b.camera(.97, -8.85, -45, 45)
     # Second floor: the tower, with the treasury
     b.storey(2, '#7C7890')
     b.ground(-1.6, -9, 2.95, 0)

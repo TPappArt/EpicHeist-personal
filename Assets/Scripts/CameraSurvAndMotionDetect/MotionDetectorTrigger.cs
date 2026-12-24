@@ -38,7 +38,7 @@ public class MotionDetectorTrigger : MonoBehaviour
 
     private void OnTriggerStay(Collider other)
     {
-        if (other.CompareTag(ConstantStrings.PlayerTag))
+        if (other.CompareTag(ConstantStrings.PlayerTag) && !PreviewTools.IsCalm)
         {
             if (GameManager.Instance.PlayerScript.IsWalking())
             {

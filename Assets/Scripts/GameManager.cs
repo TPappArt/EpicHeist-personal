@@ -63,8 +63,9 @@ public class GameManager : MonoBehaviour
     [SerializeField] private Color timerEndColor;
 
 
-    // Coffee quietens the house a lot, but only buys this many seconds once the cops are coming.
-    private const float maxBonusTimeWithCops = 10f;
+    // Coffee quietens the house a lot, but only holds the cops up for this many seconds once they
+    // are on their way.
+    private const float maxCopsBreak = 10f;
 
     private bool gameOver = false;
     private float getawayTimer = 0f;
@@ -73,6 +74,10 @@ public class GameManager : MonoBehaviour
 
     private float gameplayTimer;
     private float timerFillImageValue;
+
+    // The time the cops still need. It only ever goes down, and the bar shows nothing else.
+    private float copsTimeLeft, copsTimeFull, copsBreak;
+    private Coroutine copsAlarmCo;
 
     private bool copsArrivingCo = false;
     [HideInInspector] public bool CopsArrivingTimer = false;
@@ -87,7 +92,7 @@ public class GameManager : MonoBehaviour
     private Coroutine bonusTimeCo;
 
     // Every character upgrade lets the player make this much more noise.
-    private const float silencePerUpgrade = 0.05f;
+    private const float silencePerUpgrade = 0.025f;
 
     //currency anim
     private float gatheredCurrencyCounter = 0;
@@ -121,7 +126,8 @@ public class GameManager : MonoBehaviour
 
         tapToPlayButton.onClick.AddListener(() => {
 
-            StartGame();
+            if (!isInGameplay && !gameOver)
+                StartGame();
 
         });
 
@@ -321,7 +327,9 @@ public class GameManager : MonoBehaviour
         {
             if (Input.GetKey(KeyCode.Mouse0) || PlayerController.IsKeyboardMoveHeld())
             {
-                StartGame();
+                if (!isInGameplay)
+                    StartGame();
+
                 handTipClosed = true;
             }
         }
@@ -506,7 +514,13 @@ public class GameManager : MonoBehaviour
 
         ToggleNoiseBar(true);
 
-        StartCoroutine(OnCopsArrivingTimerCo());
+        copsTimeFull = copsTimeLeft = TimeTillCopsArrive;
+        copsBreak = 0f;
+
+        if (copsAlarmCo != null)
+            StopCoroutine(copsAlarmCo);
+
+        copsAlarmCo = StartCoroutine(OnCopsArrivingTimerCo());
 
         if(OnCameraAndMotionAlerted != null)
             OnCameraAndMotionAlerted.Invoke();
@@ -517,17 +531,14 @@ public class GameManager : MonoBehaviour
         copsArrivingCo = true;
 
         statusBarText.text = ConstantStrings.CopsIncomingString;
-        timerFillImageValue = 0;
+        timerFillImageValue = 1f;
+        timerFillImage.fillAmount = 1f;
 
         allGameBarIcons[0].SetActive(false);
         allGameBarIcons[1].SetActive(true);
+        allGameBarIcons[1].transform.DOPunchScale(Vector3.one * 0.4f, 0.4f, 4);
 
-        while (timerFillImageValue < 1f)
-        {
-            timerFillImageValue += Time.deltaTime * 2.5f;
-            timerFillImage.fillAmount = timerFillImageValue;
-            yield return null;
-        }
+        yield return new WaitForSeconds(0.4f);
 
         CopsArrivingTimer = true;
 
@@ -539,9 +550,16 @@ public class GameManager : MonoBehaviour
 
     private void OnCopsArrivingTimer()
     {
-        gameplayTimer += Time.deltaTime;
+        // The cops stopped for a coffee, the bar waits with them.
+        if (copsBreak > 0f)
+        {
+            copsBreak -= Time.deltaTime;
+            return;
+        }
 
-        if (gameplayTimer >= TimeTillCopsArrive)
+        copsTimeLeft -= Time.deltaTime;
+
+        if (copsTimeLeft <= 0f)
         {
             if (!driverUsed && Crew.Has(Crew.Skill.Driver))
             {
@@ -555,8 +573,8 @@ public class GameManager : MonoBehaviour
             return;
         }
 
-        timerFillImageValue = gameplayTimer / TimeTillCopsArrive;
-        timerFillImage.fillAmount = 1f - timerFillImageValue;
+        timerFillImageValue = copsTimeLeft / copsTimeFull;
+        timerFillImage.fillAmount = timerFillImageValue;
     }
 
     public void OnInteractionPopup(bool startAnim, float maxTime = 0f, Vector3 pos = default)
@@ -718,22 +736,17 @@ public class GameManager : MonoBehaviour
 
     public void OnPlayerRevive()
     {
-        timerFillImageValue = 0f;
-
         OnReviveEvent.Invoke();
-
-        statusBarText.text = ConstantStrings.NoiseString;
-        allGameBarIcons[0].SetActive(true);
-        allGameBarIcons[1].SetActive(false);
 
         gameCanvasObj.SetActive(true);
 
         gameOverPopupManagerScript.ToggleWindow(false, false, false);
         itemsListPopupScript.ToggleWindow(false);
 
-        StartGame();
-        gameplayTimer = TimeTillCopsCall;
+        // The cops know about the job already, so they are on their way again at once.
         TimeTillCopsArrive = Mathf.Max(20f, TimeTillCopsArrive);
+        StartGame();
+        OnCopsArriving();
     }
 
     public void OnBonusTime(float value)
@@ -741,9 +754,10 @@ public class GameManager : MonoBehaviour
         value *= Gear.Coffee;
         SoundManager.Instance.PlaySound(SoundManager.SoundType.CoffeeSound);
 
-        if (CopsArrivingTimer)
+        if (copsArrivingCo || CopsArrivingTimer)
         {
-            TimeTillCopsArrive += Mathf.Min(value, maxBonusTimeWithCops);
+            copsBreak += Mathf.Min(value, maxCopsBreak);
+            ShowToast("The cops stopped for coffee!");
             return;
         }
 

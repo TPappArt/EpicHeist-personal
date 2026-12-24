@@ -113,7 +113,8 @@ The build is roughly tens of MB, so a "Click to play" cover that loads the ifram
 ## Adding levels, clothes and story
 
 - **Levels 10 to 15:** `Assets/Scripts/Levels/LevelCatalog.cs`. Each one picks a building, a room from an existing level for each corner of it, hazards, colours and goals. Keep the goals that need van space at 3 or fewer.
-- **Places on the map:** `Assets/Scripts/Locations/LocationCatalog.cs`: name, jobs, how much to take before the next place opens, and where the pin sits. `Tools/Models/city_map.py` draws the map itself, the game draws the route on it.
+- **Places on the map:** `Assets/Scripts/Locations/LocationCatalog.cs`: name, jobs, and where the pin sits. Jobs come strictly one after the other, and a place opens when every job of the one before is done. `Tools/Models/city_map.py` draws the map itself, the game draws the route on it.
+- **Cameras and motion sensors:** `b.camera` and `b.sensor` in the building scripts. Run `python3 check_security.py` in `Tools/Models` afterwards: it says for each of them whether it watches the way to the loot, and whether a careful player still gets past.
 - **Buildings (levels 16 and up):** laid out in `Tools/Models/buildings.py`. Run `python3 buildings.py` there to write `Assets/Resources/Buildings`, or `python3 buildings.py /tmp/b_` to also render pictures of them.
 - **Flats, shops, offices, gang houses and special jobs (levels 19 to 33):** laid out in `Tools/Models/city_buildings.py`, with their props in `props_city.py`. `python3 check_buildings.py` reports loot nobody can reach, furniture that overlaps and guards that walk through things.
 - **Speech bubbles:** the words are in `Assets/Scripts/Buildings/BanterLines.cs`, who speaks when is in `Banter.cs`. `Tools/Models/bubbles.py` draws the bubbles.

@@ -39,6 +39,7 @@ loot vase 39 -0.4 0 -7.3 0 0.4 0.64 0.4
 cash 3.4 0 -2
 look old
 guard -3 0 4 -3 0 -4.5 1.4 0 -4.5
+sensor -9.85 0 1.17 45 135
 floor 1
 box -9.775 2.2 -4 0.45 0.3 8 #9B6B45 1
 box -8.9 2.2 -6.625 1.3 0.3 2.75 #9B6B45 1
@@ -88,7 +89,7 @@ prop globe 3.3 2.5 -7.2 0 0.7 1.1 0.7
 loot trophy 34 3.4 2.5 -0.8 0 0.36 0.55 0.25
 item 22 3.3 2.5 -4.2 270
 coffee 1.2 2.5 -1
-camera 3.6 2.5 -7.6 280 345
+camera -2.03 2.5 -7.85 -45 45
 escape 18
 goal 1 0 57 aquarium
 goal 1 0 39 vase

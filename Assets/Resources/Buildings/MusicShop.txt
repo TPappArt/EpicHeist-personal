@@ -39,6 +39,6 @@ cash -9.3 0 -3.4
 loot trophy 34 -0.4 0 -8.5 0 0.36 0.55 0.25
 look uniform
 guard -2.5 0 -4.2 -2.5 0 -1.2 -0.6 0 -1.2 -0.6 0 3.8 -6.8 0 3.8
-camera -9.6 0 -3 100 160
+camera -6.83 0 -9.15 135 225
 goal 2 0 44 guitars
 goal 1 0 46 arcade machine

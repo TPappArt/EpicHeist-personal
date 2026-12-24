@@ -4,9 +4,6 @@ using UnityEngine;
 
 public class SurveillanceCameraTrigger : MonoBehaviour
 {
-    // How much of the original floor area guards and cameras watch.
-    private const float viewArea = 0.98f;
-
     [SerializeField] private MeshRenderer[] allMeshRenderers;
     [SerializeField] private Material[] allMeshMaterialsRed;
 
@@ -23,7 +20,6 @@ public class SurveillanceCameraTrigger : MonoBehaviour
         }
 
         triggerCollider = GetComponent<Collider>();
-        transform.localScale *= Mathf.Sqrt(viewArea);
     }
 
     private void Start()
