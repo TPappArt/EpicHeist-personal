@@ -96,7 +96,7 @@ public class GameManager : MonoBehaviour
     private Coroutine bonusTimeCo;
 
     // Every character upgrade lets the player make this much more noise.
-    private const float silencePerUpgrade = 0.025f;
+    public const float SilencePerUpgrade = 0.025f;
 
     //currency anim
     private float gatheredCurrencyCounter = 0;
@@ -160,7 +160,7 @@ public class GameManager : MonoBehaviour
         else
             vanMaxObjCapacity = 2;
 
-        slowDownTimeUpgrade = 1f + DataManager.Instance.RequestCharacterLevelUpgradeIndex() * silencePerUpgrade + Crew.ExtraSilence + Gear.ExtraSilence;
+        slowDownTimeUpgrade = 1f + DataManager.Instance.RequestCharacterLevelUpgradeIndex() * SilencePerUpgrade + Crew.ExtraSilence + Gear.ExtraSilence;
 
         UpdateCurrency(0);
 
@@ -224,7 +224,7 @@ public class GameManager : MonoBehaviour
     // The coffee was made for the time set in the scene, so it takes the same part of the bar as before.
     private void SetNoiseBudget()
     {
-        float budget = NoiseBudget.Measure(vanBaseCapacity);
+        float budget = NoiseBudget.Measure(vanBaseCapacity, LocationCatalog.ProgressOf(levelIndex));
 
         if (budget <= 0f)
             return;
@@ -306,12 +306,12 @@ public class GameManager : MonoBehaviour
     }
 
     /// <summary>Shows a short message in the middle of the screen for a few seconds.</summary>
-    public void ShowToast(string message)
+    public void ShowToast(string message, float height = 110f)
     {
         TextMeshProUGUI toast = Instantiate(levelText, gameCanvasObj.transform);
         RectTransform rect = toast.rectTransform;
         rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 0.5f);
-        rect.anchoredPosition = new Vector2(0f, 110f);
+        rect.anchoredPosition = new Vector2(0f, height);
         rect.sizeDelta = new Vector2(340f, 90f);
 
         toast.text = message;
@@ -478,6 +478,8 @@ public class GameManager : MonoBehaviour
 
         if (gameplayTimer >= TimeTillCopsCall)
         {
+            // Lower than usual: everybody starts shouting in the middle of the screen now.
+            ShowToast("Too loud! Upgrade your character to be quieter.", -250f);
             OnCopsArriving();
             return;
         }
