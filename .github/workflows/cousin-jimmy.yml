@@ -66,6 +66,7 @@ jobs:
       - name: Give each build its own file addresses
         run: |
           sudo sed -i -E 's#(/CousinJimmy\.[a-z.]+)"#\1?v=${{ steps.game.outputs.commit }}"#' Builds/WebGL/CousinJimmy/index.html
+          sudo sed -i 's#__BUILD__#${{ steps.game.outputs.commit }}#g' Builds/WebGL/CousinJimmy/index.html
           grep -c 'v=${{ steps.game.outputs.commit }}' Builds/WebGL/CousinJimmy/index.html | grep -qx 4
 
       - uses: actions/upload-artifact@v4
